@@ -1,0 +1,30 @@
+# Spellbound: Legends of Olympus
+
+A top-down exploring adventure set in ancient Greece, in the style of the early Pokémon games. Every battle is won by spelling and typing.
+
+## Play
+
+Open `index.html` through any web server, or the GitHub Pages link once Pages is turned on (Settings → Pages → Deploy from branch → `main`, folder `/ (root)`).
+
+Controls: arrow keys or WASD to walk, Space or Enter to talk, Esc for the menu. Sound on: every word is read aloud.
+
+## What's in this version (Phase 1)
+
+- Athens: home, the Temple of Athena, the Agora market, the Shrine of Asclepius and the Stoa (Athena's trial)
+- Marathon Road: tall grass with 5 wild creatures, 2 trainers and the first rival battle
+- Battles: Quick and Power attacks are spelled words; misses show the fix and must be retyped
+- Catching with binding scrolls, a team of up to 6, evolutions, type matchups
+- Athena's trial uses mostly ie/ei words, with a lesson scroll at the entrance
+- Grown-ups' corner: accuracy by spelling pattern, trouble words, typing speed by day, save code backup
+
+## Project layout
+
+- `index.html` – page and styles
+- `lib/phaser.min.js` – Phaser 3.90 game engine (MIT license)
+- `src/main.js` – title screen and game start
+- `src/data/` – words, creatures and maps (edit these to add content)
+- `src/engine/` – save state, spelling engine, speech
+- `src/ui/` – dialog, menus and the battle screen (HTML over the game canvas)
+- `src/scenes/` – the overworld scene, placeholder art and story scripts
+
+No build step: the files are served as they are.

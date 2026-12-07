@@ -1,0 +1,171 @@
+// HTML overlays drawn over the game canvas: dialog, choices, menus, shop, grown-ups' screen.
+import { S, save, saveCode, loadCode, maxHp, monName, healAll, wipe } from '../engine/state.js';
+import { SPECIES, TYPES, xpNeed } from '../data/creatures.js';
+import { WORDS, PAT } from '../data/words.js';
+import { patStats } from '../engine/spell.js';
+import { speak, blip } from '../engine/speech.js';
+
+export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const root = () => document.getElementById('ui');
+let busy = 0;
+export const isBusy = () => busy > 0;
+export function lock() { busy++; }
+export function unlock() { busy = Math.max(0, busy - 1); }
+
+function layer(cls, html) { const d = document.createElement('div'); d.className = cls; d.innerHTML = html; root().appendChild(d); return d; }
+let keyHandler = null;
+document.addEventListener('keydown', e => { if (keyHandler && !e.repeat) keyHandler(e); });
+function onKeys(fn) { const prev = keyHandler; const t0 = performance.now(); keyHandler = e => { if (performance.now() - t0 > 120) fn(e); }; return () => { keyHandler = prev; }; }
+
+// ---- dialog: shows lines one at a time; resolves when done
+export function say(lines, who) {
+  lines = Array.isArray(lines) ? lines : [lines];
+  lock();
+  return new Promise(res => {
+    let i = 0;
+    const box = layer('dlg', '');
+    const draw = () => { box.innerHTML = `${who ? `<b class="who">${esc(who)}</b>` : ''}<p>${esc(lines[i])}</p><span class="more">${i < lines.length - 1 ? '▼' : '■'}</span>`; blip('talk'); };
+    const next = () => { i++; if (i >= lines.length) { off(); box.remove(); unlock(); res(); } else draw(); };
+    const off = onKeys(e => { if (e.key === ' ' || e.key === 'Enter' || e.key === 'e' || e.key === 'E') { e.preventDefault(); next(); } });
+    box.onclick = next; draw();
+  });
+}
+
+// ---- choice list; resolves with the chosen index (or -1 if cancelled and cancel allowed)
+export function choose(prompt, options, canCancel = true) {
+  lock();
+  return new Promise(res => {
+    let k = 0;
+    const box = layer('dlg choice', '');
+    const draw = () => {
+      box.innerHTML = `<p>${esc(prompt)}</p><div class="opts">${options.map((o, i) => `<button data-i="${i}" class="${i === k ? 'on' : ''}">${esc(o)}</button>`).join('')}</div>`;
+      box.querySelectorAll('button').forEach(b => b.onclick = ev => { ev.stopPropagation(); done(+b.dataset.i); });
+    };
+    const done = i => { off(); box.remove(); unlock(); res(i); };
+    const off = onKeys(e => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowRight' || e.key === 's' || e.key === 'd') { k = (k + 1) % options.length; draw(); }
+      else if (e.key === 'ArrowUp' || e.key === 'ArrowLeft' || e.key === 'w' || e.key === 'a') { k = (k + options.length - 1) % options.length; draw(); }
+      else if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); done(k); }
+      else if (e.key === 'Escape' && canCancel) done(-1);
+    });
+    draw();
+  });
+}
+
+export function toast(text) { const t = layer('toast', esc(text)); setTimeout(() => t.classList.add('out'), 1600); setTimeout(() => t.remove(), 2200); }
+
+// ---- full-screen panel helper
+function panel(title, bodyFn, onClose) {
+  lock();
+  return new Promise(res => {
+    const p = layer('panel', '');
+    const close = () => { off(); p.remove(); unlock(); if (onClose) onClose(); res(); };
+    const render = () => { p.innerHTML = `<div class="ptop"><h2>${esc(title)}</h2><button class="ghost" data-close>Close (Esc)</button></div><div class="pbody">${bodyFn.html()}</div>`; p.querySelector('[data-close]').onclick = close; bodyFn.bind && bodyFn.bind(p, render, close); };
+    const off = onKeys(e => { if (e.key === 'Escape') close(); });
+    render();
+  });
+}
+
+const bar = (v, max, cls = '') => `<div class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, v / max * 100))}%"></i></div>`;
+const typeTag = t => `<span class="tag" style="background:${TYPES[t].color}">${TYPES[t].name}</span>`;
+
+export function partyPanel() {
+  return panel('Your team', {
+    html: () => S.party.map((m, i) => { const sp = SPECIES[m.sp]; return `<div class="mon"><span class="e">${sp.e}</span><div class="mi"><b>${esc(sp.name)}</b> Lv ${m.lvl} ${typeTag(sp.type)}${bar(m.hp, maxHp(m))}<span class="small">HP ${m.hp}/${maxHp(m)} · XP ${m.xp}/${xpNeed(m.lvl)}</span></div>${i ? `<button class="ghost" data-lead="${i}">Lead</button>` : '<span class="small">Leader</span>'}</div>`; }).join('') + (S.box.length ? `<p class="small">${S.box.length} more resting at the shrine.</p>` : ''),
+    bind: (p, render) => p.querySelectorAll('[data-lead]').forEach(b => b.onclick = () => { const i = +b.dataset.lead; const [m] = S.party.splice(i, 1); S.party.unshift(m); save(); render(); }),
+  });
+}
+export function bagPanel() {
+  return panel('Bag', {
+    html: () => `<p>Drachmas: <b>${S.dr}</b></p><div class="mon"><span class="e">🍯</span><div class="mi"><b>Ambrosia × ${S.bag.ambrosia}</b><span class="small">Food of the gods. Heals 30 HP.</span></div><button data-use="ambrosia" ${S.bag.ambrosia ? '' : 'disabled'}>Use</button></div><div class="mon"><span class="e">📜</span><div class="mi"><b>Binding scroll × ${S.bag.scroll}</b><span class="small">Use in a wild battle, then spell a word to catch the creature.</span></div></div>${S.laurels.length ? `<p>Laurels: ${S.laurels.map(esc).join(', ')}</p>` : ''}`,
+    bind: (p, render) => { const b = p.querySelector('[data-use]'); if (b) b.onclick = async () => { const hurt = S.party.filter(m => m.hp < maxHp(m)); if (!hurt.length) { toast('Everyone is already healthy.'); return; } const i = await choose('Heal which creature?', hurt.map(m => `${monName(m)} (${m.hp}/${maxHp(m)})`)); if (i < 0) return; const m = hurt[i]; m.hp = Math.min(maxHp(m), m.hp + 30); S.bag.ambrosia--; save(); render(); }; },
+  });
+}
+export function journalPanel() {
+  const all = Object.values(SPECIES);
+  return panel('Creature journal', {
+    html: () => `<p class="small">${Object.keys(S.caught).length} caught · ${Object.keys(S.seen).length} seen</p><div class="journal">${all.map(sp => S.seen[sp.id] ? `<div class="jx"><span class="e">${sp.e}</span><b>${esc(sp.name)}</b> ${typeTag(sp.type)}<span class="small">${S.caught[sp.id] ? 'Caught' : 'Seen'}</span><span class="small">${esc(sp.myth)}</span></div>` : `<div class="jx no"><span class="e" style="filter:brightness(0) opacity(.4)">${sp.e}</span><b>???</b></div>`).join('')}</div>`,
+  });
+}
+
+export function parentPanel() {
+  return panel("Grown-ups' corner", {
+    html: () => {
+      const st = S.st, ws = Object.entries(S.words), ps = patStats();
+      const pats = Object.entries(ps).map(([k, p]) => [k, p.a, p.ok / p.a]).sort((a, b) => a[2] - b[2]);
+      const trouble = ws.filter(([, r]) => r.x + r.n > 0).sort((a, b) => (b[1].x + b[1].n - b[1].ok * 0.3) - (a[1].x + a[1].n - a[1].ok * 0.3)).slice(0, 15);
+      const days = st.log.slice(-10);
+      return `<div class="tiles"><div><b>${ws.length}</b>words practiced</div><div><b>${st.att ? Math.round(st.ok / st.att * 100) : 0}%</b>right first try</div><div><b>${ws.filter(([, r]) => r.b >= 3).length}</b>words solid (3 in a row)</div><div><b>${st.cps.length ? (st.cps.reduce((a, b) => a + b, 0) / st.cps.length).toFixed(1) : '–'}</b>letters per second, recent</div></div>
+      <h3>Typing speed by day</h3>${days.length ? `<table>${days.map(d => `<tr><td>${esc(d.d)}</td><td style="text-align:right">${(d.c / d.n).toFixed(1)} letters/sec</td><td style="text-align:right">${d.n} words</td></tr>`).join('')}</table>` : '<p class="small">No typing yet.</p>'}
+      <h3>Spelling patterns, weakest first</h3>${pats.length ? `<table>${pats.map(([k, a, r]) => `<tr><td>${PAT[k]}</td><td style="text-align:right">${a} tries</td><td style="width:40%">${bar(r, 1)}</td><td style="text-align:right">${Math.round(r * 100)}%</td></tr>`).join('')}</table>` : '<p class="small">No battles yet.</p>'}
+      <h3>Trouble words</h3>${trouble.length ? `<table>${trouble.map(([w, r]) => `<tr><td><b>${esc(w)}</b></td><td class="small">${r.m.map(esc).join(', ')}</td><td style="text-align:right">${r.ok}/${r.a}</td></tr>`).join('')}</table>` : '<p class="small">Nothing missed yet.</p>'}
+      <h3>Settings</h3><label>Voice speed <input type="range" id="rt" min="0.6" max="1.1" step="0.05" value="${S.rate}"></label>
+      <label class="row"><input type="checkbox" id="cl" ${S.clue ? 'checked' : ''}> Show the clue sentence with the word blanked out</label>
+      <h3>Backup</h3><p class="small">The game saves itself in this browser. Copy the save code to keep a spare or move to another computer.</p>
+      <div class="row"><button class="ghost" id="cp">Copy save code</button><span class="small" id="cpm"></span></div>
+      <textarea id="ld" rows="3" placeholder="Paste a save code here"></textarea>
+      <div class="row"><button class="ghost" id="lb">Load save code</button><button class="ghost danger" id="rs">Erase this save</button></div>`;
+    },
+    bind: (p) => {
+      p.querySelector('#rt').oninput = e => { S.rate = +e.target.value; save(); };
+      p.querySelector('#cl').onchange = e => { S.clue = e.target.checked; save(); };
+      p.querySelector('#cp').onclick = async () => { const code = saveCode(); try { await navigator.clipboard.writeText(code); p.querySelector('#cpm').textContent = 'Copied.'; } catch (e) { p.querySelector('#ld').value = code; p.querySelector('#cpm').textContent = 'Copy the code from the box.'; } };
+      p.querySelector('#lb').onclick = () => { try { loadCode(p.querySelector('#ld').value); location.reload(); } catch (e) { p.querySelector('#cpm').textContent = 'That code did not work.'; } };
+      let arm = false; p.querySelector('#rs').onclick = () => { if (!arm) { arm = true; p.querySelector('#rs').textContent = 'Click again to erase everything'; return; } wipe(); location.reload(); };
+    },
+  });
+}
+
+export async function mainMenu() {
+  while (true) {
+    const i = await choose(`${S.name} · ${S.dr} drachmas · ${S.laurels.length} laurel${S.laurels.length === 1 ? '' : 's'}`, ['Team', 'Bag', 'Journal', "Grown-ups' corner", 'Save', 'Close']);
+    if (i === 0) await partyPanel(); else if (i === 1) await bagPanel(); else if (i === 2) await journalPanel();
+    else if (i === 3) await parentPanel(); else if (i === 4) { save(); toast('Game saved.'); return; } else return;
+  }
+}
+
+// ---- starter choice
+export function pickStarter(ids) {
+  lock();
+  return new Promise(res => {
+    const p = layer('panel', `<div class="ptop"><h2>Choose your first creature</h2></div><div class="pbody"><div class="starters">${ids.map(id => { const sp = SPECIES[id]; return `<button class="pick" data-id="${id}"><span class="e">${sp.e}</span><b>${esc(sp.name)}</b>${typeTag(sp.type)}<span class="small">${esc(sp.myth)}</span></button>`; }).join('')}</div><p class="small">Sea beats Forge, Forge beats Wild, Wild beats Sea.</p></div>`);
+    p.querySelectorAll('.pick').forEach(b => b.onclick = () => { p.remove(); unlock(); res(b.dataset.id); });
+  });
+}
+
+// ---- shop
+export function shop() {
+  const items = [['ambrosia', 'Ambrosia', '🍯', 25, 'Heals 30 HP.'], ['scroll', 'Binding scroll', '📜', 20, 'Catch wild creatures.']];
+  return panel('Agora Market', {
+    html: () => `<p>You have <b>${S.dr}</b> drachmas.</p>${items.map(([k, n, e, c, d]) => `<div class="mon"><span class="e">${e}</span><div class="mi"><b>${n}</b> · ${c} drachmas<span class="small">${d} You have ${S.bag[k]}.</span></div><button data-buy="${k}" data-c="${c}" ${S.dr >= c ? '' : 'disabled'}>Buy 1</button></div>`).join('')}<p class="small">Fun fact: a drachma was a real silver coin in ancient Greece.</p>`,
+    bind: (p, render) => p.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const c = +b.dataset.c; if (S.dr < c) return; S.dr -= c; S.bag[b.dataset.buy]++; blip('catch'); save(); render(); }),
+  });
+}
+
+// ---- spelling pattern lessons shown before trials
+export const LESSONS = {
+  ie: { title: 'The ie / ei rule', lines: ['"I before E, except after C, or when it sounds like AY, as in neighbor and weigh."', 'I before E: believe, piece, field, chief, shield.', 'After C, it flips to EI: receive, ceiling, receipt, deceive.', 'Sounds like AY: eight, neighbor, weigh.', 'Rule breakers to memorize: weird, height, foreign, seize, ancient.'] },
+};
+export function lesson(key) {
+  const l = LESSONS[key];
+  return panel(l.title, { html: () => `<div class="scroll">${l.lines.map(x => `<p>${esc(x)}</p>`).join('')}</div><p class="small">Press Esc or Close when you are ready.</p>` }).then(() => {});
+}
+
+// ---- title screen and name entry (before the game world starts)
+export function titleScreen(hasSave) {
+  return new Promise(res => {
+    const p = layer('panel title', `<div class="hero"><div class="logo">Spellbound</div><div class="sub">Legends of Olympus</div><p>The Titans have stolen the Words of Power. Spell them back!</p>
+      <div class="row center">${hasSave ? '<button id="cont">Continue</button>' : ''}<button id="new" class="${hasSave ? 'ghost' : ''}">New game</button></div>
+      <p class="small">Arrow keys or WASD to move · Space or Enter to talk · Esc for the menu · Turn your sound on</p></div>`);
+    if (hasSave) p.querySelector('#cont').onclick = () => { p.remove(); res('continue'); };
+    let arm = false;
+    p.querySelector('#new').onclick = () => {
+      if (hasSave && !arm) { arm = true; const b = p.querySelector('#new'); b.textContent = 'Click again: this erases the saved game'; b.classList.add('danger'); return; }
+      p.innerHTML = `<div class="hero"><div class="sub">What is your name, hero?</div><input id="nm" maxlength="12" autocomplete="off" spellcheck="false"><div class="row center"><button id="go">Begin</button></div></div>`;
+      const nm = p.querySelector('#nm'); nm.focus();
+      const go = () => { const v = nm.value.trim(); if (!v) return; p.remove(); res({ name: v }); };
+      p.querySelector('#go').onclick = go; nm.onkeydown = e => { if (e.key === 'Enter') go(); };
+    };
+  });
+}
+export { speak };
