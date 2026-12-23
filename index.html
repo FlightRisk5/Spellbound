@@ -33,6 +33,10 @@ input[type=range]{padding:0;width:100%}input[type=checkbox]{width:1.2em;height:1
 @keyframes bob{50%{transform:translateY(3px)}}
 .dlg.choice{cursor:default}.opts{display:flex;flex-wrap:wrap;gap:.5em;margin-top:.6em}
 .opts button{background:#efe4ff;color:var(--paperink)}.opts button.on{background:#7a3fb0;color:#fff}
+.menubar{position:absolute;left:50%;bottom:2%;transform:translateX(-50%);display:flex;gap:.35em;align-items:center;background:#2b1d3de6;padding:.35em .45em;border-radius:14px;box-shadow:0 4px 0 #0004;white-space:nowrap}
+.menubar.hide{display:none}.menubar button{min-height:2.1em;padding:.3em .8em;background:var(--paper);color:var(--paperink);font-size:.9em}
+.menubar .money{font-family:Fredoka;color:var(--gold);padding:0 .5em;font-size:.9em}
+.order{display:flex;flex-direction:column;gap:.25em}.order button{min-height:1.9em;padding:.1em .7em;line-height:1}
 .toast{position:absolute;left:2%;top:2%;background:#2b1d3dee;padding:.35em .9em;border-radius:10px;font-family:Fredoka;transition:opacity .5s;pointer-events:none}.toast.out{opacity:0}
 /* panels */
 .panel{position:absolute;inset:0;background:var(--panel);display:flex;flex-direction:column}

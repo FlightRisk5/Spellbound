@@ -3,7 +3,7 @@ import { MAPS, TILES, TILE_ORDER } from '../data/maps.js';
 import { T, drawTiles, drawChar, LOOK_KEYS, DIRS } from './art.js';
 import { S, save, flag, healAll, makeMon, lead } from '../engine/state.js';
 import { rivalStarter, formAt } from '../data/creatures.js';
-import { isBusy, say, toast, mainMenu, lesson, lock, unlock } from '../ui/ui.js';
+import { isBusy, say, toast, mainMenu, lesson, lock, unlock, showMenuBar } from '../ui/ui.js';
 import { battle } from '../ui/battle.js';
 import { SCRIPTS } from './scripts.js';
 import { blip } from '../engine/speech.js';
@@ -68,7 +68,9 @@ export class World extends Phaser.Scene {
     const k = this.keys, JD = Phaser.Input.Keyboard.JustDown;
     // Read every "just pressed" flag each frame, so a key pressed inside a menu is not replayed afterwards.
     const tap = {}; for (const name in k) tap[name] = JD(k[name]);
-    if (this.moving || isBusy() || this.busy) return;
+    const free = !isBusy() && !this.busy;
+    if (free !== this.barShown) { this.barShown = free; showMenuBar(free); }
+    if (this.moving || !free) return;
     if (tap.ESC || tap.M) { this.run(mainMenu()); return; }
     if (tap.SPACE || tap.ENTER || tap.E) { this.interact(); return; }
     const held = (a, b) => k[a].isDown || k[b].isDown || tap[a] || tap[b];   // taps catch very quick key presses

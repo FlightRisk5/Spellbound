@@ -15,7 +15,7 @@ async function start() {
   window.__game = game;
   if (intro) {
     await new Promise(r => setTimeout(r, 400));
-    await say(['Athens, long ago...', 'The city of the goddess Athena wakes up on a bright morning.', 'But something is wrong. Strange creatures have been seen on the roads...', 'Use the arrow keys or WASD to walk. Press Space to talk. Press Esc for the menu.']);
+    await say(['Athens, long ago...', 'The city of the goddess Athena wakes up on a bright morning.', 'But something is wrong. Strange creatures have been seen on the roads...', 'Use the arrow keys or WASD to walk. Press Space to talk. Your team, bag and more are in the buttons at the bottom of the screen.']);
   }
 }
 start();

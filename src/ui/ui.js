@@ -71,8 +71,8 @@ const typeTag = t => `<span class="tag" style="background:${TYPES[t].color}">${T
 
 export function partyPanel() {
   return panel('Your team', {
-    html: () => S.party.map((m, i) => { const sp = SPECIES[m.sp]; return `<div class="mon"><span class="e">${sp.e}</span><div class="mi"><b>${esc(sp.name)}</b> Lv ${m.lvl} ${typeTag(sp.type)}${bar(m.hp, maxHp(m))}<span class="small">HP ${m.hp}/${maxHp(m)} · XP ${m.xp}/${xpNeed(m.lvl)}</span></div>${i ? `<button class="ghost" data-lead="${i}">Lead</button>` : '<span class="small">Leader</span>'}</div>`; }).join('') + (S.box.length ? `<p class="small">${S.box.length} more resting at the shrine.</p>` : ''),
-    bind: (p, render) => p.querySelectorAll('[data-lead]').forEach(b => b.onclick = () => { const i = +b.dataset.lead; const [m] = S.party.splice(i, 1); S.party.unshift(m); save(); render(); }),
+    html: () => S.party.map((m, i) => { const sp = SPECIES[m.sp]; return `<div class="mon"><span class="e">${sp.e}</span><div class="mi"><div><b>${esc(sp.name)}</b> Lv ${m.lvl} ${typeTag(sp.type)}</div>${bar(m.hp, maxHp(m))}<span class="small">HP ${m.hp}/${maxHp(m)} · XP ${m.xp}/${xpNeed(m.lvl)}${i ? '' : ' · Leads into battle'}</span></div><div class="order"><button class="ghost" data-mv="${i}" data-d="-1" aria-label="Move ${esc(sp.name)} up" ${i ? '' : 'disabled'}>▲</button><button class="ghost" data-mv="${i}" data-d="1" aria-label="Move ${esc(sp.name)} down" ${i < S.party.length - 1 ? '' : 'disabled'}>▼</button></div></div>`; }).join('') + `<p class="small">The creature at the top leads into battle.${S.box.length ? ` ${S.box.length} more resting at the shrine.` : ''}</p>`,
+    bind: (p, render) => p.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const i = +b.dataset.mv, j = i + +b.dataset.d; if (j < 0 || j >= S.party.length) return; [S.party[i], S.party[j]] = [S.party[j], S.party[i]]; save(); render(); const again = p.querySelector(`[data-mv="${j}"][data-d="${b.dataset.d}"]`); if (again && !again.disabled) again.focus(); }),
   });
 }
 export function bagPanel() {
@@ -116,6 +116,18 @@ export function parentPanel() {
   });
 }
 
+// Menu bar along the bottom of the map. Hidden while a dialog, menu or battle is open.
+let menuBar = null;
+export function showMenuBar(on) {
+  if (!menuBar) {
+    menuBar = layer('menubar', `<span class="money" id="mbdr"></span><button data-p="team">Team</button><button data-p="bag">Bag</button><button data-p="journal">Journal</button><button data-p="grown">Grown-ups</button><button data-p="save">Save</button>`);
+    const acts = { team: partyPanel, bag: bagPanel, journal: journalPanel, grown: parentPanel, save: async () => { save(); toast('Game saved.'); } };
+    menuBar.querySelectorAll('button').forEach(b => b.onclick = () => { b.blur(); if (!isBusy()) acts[b.dataset.p](); });
+  }
+  if (on) menuBar.querySelector('#mbdr').textContent = `${S.dr} dr · ${S.laurels.length} laurel${S.laurels.length === 1 ? '' : 's'}`;
+  menuBar.classList.toggle('hide', !on);
+}
+
 export async function mainMenu() {
   while (true) {
     const i = await choose(`${S.name} · ${S.dr} drachmas · ${S.laurels.length} laurel${S.laurels.length === 1 ? '' : 's'}`, ['Team', 'Bag', 'Journal', "Grown-ups' corner", 'Save', 'Close']);
@@ -157,7 +169,7 @@ export function titleScreen(hasSave) {
   return new Promise(res => {
     const p = layer('panel title', `<div class="hero"><div class="logo">Spellbound</div><div class="sub">Legends of Olympus</div><p>The Titans have stolen the Words of Power. Spell them back!</p>
       <div class="row center">${hasSave ? '<button id="cont">Continue</button>' : ''}<button id="new" class="${hasSave ? 'ghost' : ''}">New game</button></div>
-      <p class="small">Arrow keys or WASD to move · Space or Enter to talk · Esc for the menu · Turn your sound on</p></div>`);
+      <p class="small">Arrow keys or WASD to move · Space or Enter to talk · Menu buttons are at the bottom of the screen · Turn your sound on</p></div>`);
     if (hasSave) p.querySelector('#cont').onclick = () => { p.remove(); res('continue'); };
     let arm = false;
     p.querySelector('#new').onclick = () => {
