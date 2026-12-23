@@ -27,7 +27,8 @@ export const SCRIPTS = {
         'One more thing. Deimos, son of Ares, also set out this morning. He is fast and proud. Be ready.'], 'Athena');
       w.refreshNpcs(); return;
     }
-    if (S.laurels.includes('Owl Laurel')) return say(['You carry my laurel well. The road east will open soon. The Titans cannot block it forever.'], 'Athena');
+    if (S.laurels.includes('Sun Laurel')) return say(['Two laurels! Apollo is shining again. The road to Sparta is next, once the Titan storm clears.'], 'Athena');
+    if (S.laurels.includes('Owl Laurel')) return say(['Walk east on Marathon Road. My laurel will break the Titans\' boulder.', 'Beyond it lies Marathon, and then the Parnassus Trail up to Delphi, where Apollo waits.'], 'Athena');
     return say(['Catch a second creature on Marathon Road, then face my trial at the Stoa.', 'Tip: Sea beats Forge, Forge beats Wild, and Wild beats Sea.'], 'Athena');
   },
 
@@ -35,6 +36,25 @@ export const SCRIPTS = {
     if (S.flags.gift) return say(['Weaken a creature first. The lower its health, the easier it is to bind!'], 'Cleo');
     S.flags.gift = true; S.bag.scroll += 3; save(); blip('catch');
     return say(['You are one of Athena\'s heroes? Then take these! (You got 3 binding scrolls.)', 'Creatures hide in the tall grass. Walk through it to find them.'], 'Cleo');
+  },
+
+  async boulder(w) {
+    await say(['Your Owl Laurel starts to glow...', 'A beam of silver light shoots out and strikes the boulder!']);
+    w.cameras.main.shake(500, 0.01); blip('lvl'); await new Promise(r => setTimeout(r, 600));
+    S.flags.boulder = true; save(); w.loadMap(w.mapName, S.x, S.y, S.dir);
+    await say(['The boulder crumbled to pieces! The road to Marathon is open.']);
+  },
+
+  async apolloTrial(w) {
+    if (S.laurels.includes('Sun Laurel')) return say(['The Sun Laurel suits you. Go well, wordsmith.'], 'Apollo');
+    if (!S.defeated.lykos || !S.defeated.phoebe) return say(['My priests guard this hall. Get past them first.'], 'Apollo');
+    await say(['I am Apollo, god of light, music and prophecy.', 'In my temple, words that sound the same must be spelled exactly right. Ready?'], 'Apollo');
+    const res = await battle({ wild: false, foes: [makeMon('korax', 15), makeMon('castalia', 16), makeMon('python', 18)], trainer: { name: 'Apollo' }, bg: 'temple', region: 3, focus: 'homo' });
+    if (res !== 'win') { await w.whiteout(); return; }
+    S.laurels.push('Sun Laurel'); S.dr += 400; S.flags.laurel2 = true; save(); blip('lvl');
+    await say(['Brilliant! Your words ring true. Take the Sun Laurel.', '(You got the Sun Laurel and 400 drachmas.)', 'My light is shining again. The Titans will not like that.',
+      'A Titan storm still blocks the road west to Sparta. When it clears, Queen Gorgo will test you there.'], 'Apollo');
+    await say(['Chapter 2 complete! Keep training your team. The road to Sparta opens in the next update.']);
   },
 
   async shop(w) { await say(['Welcome to the Agora! What can I get you?'], 'Merchant'); await shop(); },
@@ -59,7 +79,8 @@ export const SCRIPTS = {
     if (res !== 'win') { await w.whiteout(); return; }
     S.laurels.push('Owl Laurel'); S.dr += 300; S.flags.laurel1 = true; save(); blip('lvl');
     await say(['Wise and swift. You have earned the Owl Laurel!', '(You got the Owl Laurel and 300 drachmas.)', 'Part of my power has returned. I can feel it.',
-      'The Titans have blocked the road east with a boulder. When the next part of your journey is ready, it will lead you to Marathon and on to Delphi.'], 'Athena');
-    await say(['🎉 You finished the first chapter of Spellbound: Legends of Olympus!', 'Keep exploring, catch more creatures and level up your team. More of Greece is coming soon.']);
+      'The Titans blocked the road east with a boulder. Walk up to it on Marathon Road. My laurel\'s power will break it.',
+      'Beyond it, go through Marathon and climb the Parnassus Trail to Delphi. Apollo guards the next laurel there.'], 'Athena');
+    await say(['Chapter 1 complete! Your next stop: the boulder at the east end of Marathon Road.']);
   },
 };

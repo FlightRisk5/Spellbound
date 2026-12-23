@@ -43,6 +43,7 @@ const LOOKS = {
   kid: { skin: '#f1c9a0', hair: '#c9862a', tunic: '#e2c84a', belt: '#8a5a2b', small: true },
   merchant: { skin: '#d9a77a', hair: '#3a2a1a', tunic: '#7a4ab0', belt: '#e2b04a', hat: '#5a3a8a' },
   priest: { skin: '#e8c0a0', hair: '#f1ece2', tunic: '#f1ece2', belt: '#3fa7e8', hood: true },
+  apollo: { skin: '#f3d4b4', hair: '#e2b04a', tunic: '#ffffff', belt: '#e2b04a', helm: '#ffd84d', long: true, cape: '#e8a23a' },
   athena: { skin: '#f3d4b4', hair: '#3a2a1a', tunic: '#f6f1e4', belt: '#e2b04a', helm: '#e2b04a', crest: '#c0392b', long: true },
   apprentice: { skin: '#f1c9a0', hair: '#2e2018', tunic: '#5a7fb0', belt: '#e2b04a', long: true },
   apprentice2: { skin: '#c88f62', hair: '#1e1612', tunic: '#5a7fb0', belt: '#e2b04a' },

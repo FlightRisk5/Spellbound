@@ -8,7 +8,11 @@ Open `index.html` through any web server, or the GitHub Pages link once Pages is
 
 Controls: arrow keys or WASD to walk, Space or Enter to talk, Esc for the menu. Sound on: every word is read aloud.
 
-## What's in this version (Phase 1)
+## What's in this version
+
+**Chapter 2 (new):** the Owl Laurel breaks the Titans' boulder on Marathon Road, opening the village of Marathon, the Parnassus Trail and Delphi. Apollo's trial at the Temple of Apollo focuses on sound-alike words (their/there/they're, its/it's and more). Six new creatures, three trainers, a second rival battle, and shrines and markets in each town.
+
+**Chapter 1:**
 
 - Athens: home, the Temple of Athena, the Agora market, the Shrine of Asclepius and the Stoa (Athena's trial)
 - Marathon Road: tall grass with 5 wild creatures, 2 trainers and the first rival battle

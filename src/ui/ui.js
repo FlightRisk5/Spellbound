@@ -144,6 +144,7 @@ export function shop() {
 
 // ---- spelling pattern lessons shown before trials
 export const LESSONS = {
+  homo: { title: 'Sound-alike words', lines: ['Sound-alikes (homophones) sound the same but are spelled differently and mean different things.', 'Listen to the clue sentence. It tells you which one you need.', 'their = belongs to them · there = a place · they\'re = they are', 'its = belongs to it · it\'s = it is', 'your = belongs to you · you\'re = you are', 'whose = belongs to who · who\'s = who is', 'Trick: if you can say "it is" or "they are" in its place, use the word with the apostrophe.'] },
   ie: { title: 'The ie / ei rule', lines: ['"I before E, except after C, or when it sounds like AY, as in neighbor and weigh."', 'I before E: believe, piece, field, chief, shield.', 'After C, it flips to EI: receive, ceiling, receipt, deceive.', 'Sounds like AY: eight, neighbor, weigh.', 'Rule breakers to memorize: weird, height, foreign, seize, ancient.'] },
 };
 export function lesson(key) {

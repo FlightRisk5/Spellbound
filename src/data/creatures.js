@@ -50,7 +50,22 @@ export const SPECIES = Object.fromEntries([
   S('harpy', 'Harpy', 'sky', '🦚', 37, 14, 13, 0.6, 'The harpies troubled King Phineus until two winged heroes chased them off.'),
   S('myrmidant', 'Myrmidon Ant', 'earth', '🐜', 30, 10, 8, 1, 'In one myth, Zeus turned ants into people called the Myrmidons. They later fought beside Achilles at Troy.', ['myrmidon', 16]),
   S('myrmidon', 'Myrmidon', 'earth', '🪲', 41, 13, 13, 0.6, 'Tough, loyal and always marching in a line.'),
+  // Marathon, Parnassus Trail and Delphi
+  S('bullcalf', 'Bull Calf', 'earth', '🐂', 34, 11, 9, 0.9, 'Legend says a wild bull terrorized the plain of Marathon until the hero Theseus captured it.', ['marathonbull', 20]),
+  S('marathonbull', 'Marathon Bull', 'earth', '🐃', 46, 15, 15, 0.5, 'Strong enough to plow a whole field in one morning.'),
+  S('korax', 'Korax', 'sky', '🪶', 29, 12, 9, 0.9, 'Korax is the ancient Greek word for raven. In one myth, ravens were messengers for Apollo, god of light and music.'),
+  S('pythonling', 'Python Hatchling', 'earth', '🐍', 32, 12, 10, 0.8, 'In myth, a giant serpent called Python guarded Delphi until Apollo defeated it. The Oracle\'s priestess, the Pythia, was named after it.', ['python', 22]),
+  S('python', 'Python', 'earth', '🐲', 45, 15, 16, 0.5, 'Coils around a whole temple column to take a nap.'),
+  S('laurelnymph', 'Laurel Nymph', 'wild', '🌿', 31, 12, 10, 0.8, 'In myth, the nymph Daphne turned into a laurel tree. Apollo made the laurel his sacred plant, and winners wore laurel crowns.', ['laurelguard', 22]),
+  S('laurelguard', 'Laurel Guardian', 'wild', '🪴', 44, 15, 16, 0.5, 'Its leaves are woven into crowns for champions.'),
+  S('naiad', 'Naiad', 'sea', '💧', 31, 12, 10, 0.8, 'Naiads are nymphs of springs, rivers and fountains. Each one watches over her own stream.', ['castalia', 22]),
+  S('castalia', 'Castalian Naiad', 'sea', '🧜', 44, 15, 16, 0.5, 'Guardian of the sacred spring at Delphi.'),
+  S('sphinxkit', 'Sphinx Kit', 'earth', '🐈', 33, 13, 12, 0.5, 'The sphinx of Greek myth had a lion\'s body and wings, and asked travelers a famous riddle.', ['sphinx', 24]),
+  S('sphinx', 'Sphinx', 'earth', '🐆', 48, 16, 18, 0.35, 'Answer its riddle correctly, and it lets you pass.'),
 ].map(s => [s.id, s]));
+
+// Which form a creature is in at a given level (trainers use this for evolved teams).
+export function formAt(sp, lvl) { let s = sp; while (SPECIES[s].evo && lvl >= SPECIES[s].evo[1]) s = SPECIES[s].evo[0]; return s; }
 
 export const STARTERS = ['hippofoal', 'phoenixchick', 'nemeancub'];
 

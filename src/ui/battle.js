@@ -13,6 +13,7 @@ const BGS = {
   athens: 'linear-gradient(#ffd9a0 0%,#f6b48a 55%,#d8c3a0 55%,#c9b089 100%)',
   temple: 'linear-gradient(#e9e2d4 0%,#d9cfbd 55%,#bfb19a 55%,#a99a82 100%)',
   meadow: 'linear-gradient(#9fdcff 0%,#d6f1ff 52%,#8fcf6e 52%,#6eb553 100%)',
+  mountain: 'linear-gradient(#bfd9f2 0%,#e8f1fa 50%,#b9ad97 50%,#9d927d 100%)',
 };
 const rnd = (a, b) => a + Math.random() * (b - a);
 const wait = ms => new Promise(r => setTimeout(r, ms));

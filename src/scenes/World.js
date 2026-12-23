@@ -2,7 +2,7 @@
 import { MAPS, TILES, TILE_ORDER } from '../data/maps.js';
 import { T, drawTiles, drawChar, LOOK_KEYS, DIRS } from './art.js';
 import { S, save, flag, healAll, makeMon, lead } from '../engine/state.js';
-import { rivalStarter } from '../data/creatures.js';
+import { rivalStarter, formAt } from '../data/creatures.js';
 import { isBusy, say, toast, mainMenu, lesson, lock, unlock } from '../ui/ui.js';
 import { battle } from '../ui/battle.js';
 import { SCRIPTS } from './scripts.js';
@@ -32,14 +32,18 @@ export class World extends Phaser.Scene {
   loadMap(name, x, y, dir, first) {
     const m = MAPS[name]; this.map = m; this.mapName = name;
     if (this.mapImg) { this.mapImg.destroy(); this.npcSprites.forEach(s => s.destroy()); this.player.destroy(); this.textures.remove('map'); }
-    const W = m.grid[0].length, H = m.grid.length;
+    // Story flags can change a map (a boulder breaks, a road opens).
+    this.grid = m.grid.map(r => [...r]);
+    (m.variants || []).forEach(v => { if (flag(v.flag)) v.set.forEach(([x, y, c]) => { this.grid[y][x] = c; }); });
+    const W = this.grid[0].length, H = this.grid.length;
     const tex = this.textures.createCanvas('map', W * T, H * T), ctx = tex.getContext(), src = this.textures.get('tiles').getSourceImage();
-    m.grid.forEach((row, j) => [...row].forEach((ch, i) => ctx.drawImage(src, TILE_ORDER.indexOf(ch) * T, 0, T, T, i * T, j * T, T, T)));
+    this.grid.forEach((row, j) => [...row].forEach((ch, i) => ctx.drawImage(src, TILE_ORDER.indexOf(ch) * T, 0, T, T, i * T, j * T, T, T)));
     tex.refresh();
     this.mapImg = this.add.image(0, 0, 'map').setOrigin(0).setDepth(0);
     this.npcSprites = m.npcs.map(n => { const s = this.add.image(n.x * T + 16, n.y * T + 16, `${n.look}-${n.dir}`).setDepth(n.y); s.npc = n; return s; });
     this.refreshNpcs();
     S.map = name; S.x = x; S.y = y; S.dir = dir;
+    if (m.shrine) S.lastShrine = { map: name, x: 4, y: 6 };
     this.player = this.add.image(x * T + 16, y * T + 16, `hero-${dir}`).setDepth(y + 0.5);
     const cam = this.cameras.main, vw = cam.width, vh = cam.height, mw = W * T, mh = H * T;
     cam.setBackgroundColor(m.indoor ? '#2a1d14' : '#3e6b35');
@@ -51,11 +55,12 @@ export class World extends Phaser.Scene {
   }
   refreshNpcs() { this.npcSprites.forEach(s => s.setVisible(!(s.npc.hideIf && flag(s.npc.hideIf)))); }
   activeNpcAt(x, y) { const s = this.npcSprites.find(s => s.visible && s.npc.x === x && s.npc.y === y); return s ? s.npc : null; }
-  tileAt(x, y) { const r = this.map.grid[y]; return r ? r[x] : undefined; }
+  tileAt(x, y) { const r = this.grid[y]; return r ? r[x] : undefined; }
   walkable(x, y) { const ch = this.tileAt(x, y); return ch !== undefined && TILES[ch].walk && !this.activeNpcAt(x, y); }
 
   async onEnter() {
-    if (this.mapName === 'stoa' && !S.flags.lesson_ie) { S.flags.lesson_ie = true; lock(); await say(['A scroll hangs at the entrance of the Stoa. It explains the spelling rule this trial is built on.']); unlock(); await lesson('ie'); }
+    const l = this.map.lesson;
+    if (l && !S.flags['lesson_' + l]) { S.flags['lesson_' + l] = true; this.busy = true; await say(['A scroll hangs at the entrance. It explains the spelling rule this trial is built on.']); await lesson(l); this.busy = false; }
   }
 
   // ---------- frame loop
@@ -86,6 +91,8 @@ export class World extends Phaser.Scene {
     const warp = this.map.warps.find(w => w.x === S.x && w.y === S.y);
     if (warp) { blip('step'); this.cameras.main.fadeOut(150); this.busy = true; await new Promise(r => setTimeout(r, 160)); this.busy = false; this.loadMap(warp.to, warp.tx, warp.ty, warp.dir); return; }
     if (++this.steps % 15 === 0) save();
+    const trig = (this.map.triggers || []).find(t => S.x >= t.x && S.x < t.x + t.w && S.y >= t.y && S.y < t.y + t.h && (!t.if || flag(t.if)) && !(t.unless && flag(t.unless)));
+    if (trig) { this.run(SCRIPTS[trig.script](this)); return; }
     if (await this.checkTrainers()) return;
     const ch = this.tileAt(S.x, S.y), wild = this.map.wild;
     if (TILES[ch].grass && wild && lead() && Math.random() < wild.rate) this.run(this.wildBattle());
@@ -98,7 +105,7 @@ export class World extends Phaser.Scene {
     if (!npc && this.tileAt(fx, fy) === 'c') npc = this.activeNpcAt(fx + dx, fy + dy);   // talk across a counter
     if (npc) { this.run(this.talk(npc)); return; }
     const sign = this.map.signs.find(s => s.x === fx && s.y === fy);
-    if (sign) this.run(sign.scroll ? lesson(sign.scroll) : say(sign.text));
+    if (sign) this.run(sign.scroll ? lesson(sign.scroll) : say(sign.alt && flag(sign.alt.flag) ? sign.alt.text : sign.text));
   }
   turnNpc(npc, dir) { const s = this.npcSprites.find(s => s.npc === npc); if (s) s.setTexture(`${npc.look}-${dir}`); }
   async talk(npc) {
@@ -131,10 +138,11 @@ export class World extends Phaser.Scene {
   async trainerBattle(n) {
     const t = n.trainer;
     await say(t.before, t.name);
-    const team = t.rival ? [[rivalStarter(S.starter), 6], ['harpychick', 5]] : t.team;
-    const res = await battle({ wild: false, foes: team.map(([sp, l]) => makeMon(sp, l)), trainer: t, bg: this.map.bg, region: this.map.region, focus: this.map.focus });
+    // '$rival' = Deimos's starter, which beats yours, in the form it has at that level.
+    const foes = t.team.map(([sp, l]) => makeMon(formAt(sp === '$rival' ? rivalStarter(S.starter) : sp, l), l));
+    const res = await battle({ wild: false, foes, trainer: t, bg: this.map.bg, region: this.map.region, focus: this.map.focus });
     if (res === 'win') {
-      S.defeated[n.id] = true; S.dr += t.reward; if (t.rival) S.flags.rival1 = true; save();
+      S.defeated[n.id] = true; S.dr += t.reward; if (t.flag) S.flags[t.flag] = true; save();
       await say([`You beat ${t.name}! You got ${t.reward} drachmas.`]); await say(t.after, t.name);
       this.refreshNpcs();
     } else await this.whiteout();
@@ -149,7 +157,8 @@ export class World extends Phaser.Scene {
   }
   async whiteout() {
     healAll(); save();
-    this.loadMap('shrine', 4, 6, 'up');
+    const sh = S.lastShrine || { map: 'shrine', x: 4, y: 6 };
+    this.loadMap(sh.map, sh.x, sh.y, 'up');
     await say(['The priests of Asclepius healed your team. Rest up, then try again!']);
   }
 }

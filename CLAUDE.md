@@ -6,6 +6,7 @@ Educational spelling and typing game for a 6th grader. Design doc: https://claud
 - Phaser 3 is loaded globally from `lib/phaser.min.js`; game modules use the global `Phaser`.
 - The overworld is a Phaser scene (`src/scenes/World.js`). Dialogs, menus and battles are HTML overlays in `#ui` (`src/ui/`). While an overlay is open, `ui.lock()` keeps the world from moving.
 - Maps are built in code in `src/data/maps.js` from tile letters (see `TILES`). Doors and exits are `warps`; characters are `npcs` with `lines`, a `script` (see `src/scenes/scripts.js`) or a `trainer`.
+- Story gating: maps can have `variants` (tile changes once a flag is set, e.g. the boulder) and `triggers` (step on an area to run a script). Trainers with `flag` set that story flag when beaten; team entries of `'$rival'` become Deimos's starter in its evolved form.
 - Word tiers 1-5 live in `src/data/words.js`. Tiers by region are in `TIERS` in `src/ui/battle.js`. Trial halls set `focus` to a spelling pattern.
 - Saves are in localStorage under `spellbound-olympus-v1`; keep old saves loading when adding fields (`Object.assign(freshState(), saved)` pattern).
 - Keep content kid-friendly and historically accurate; label legends as legends.
