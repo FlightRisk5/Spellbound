@@ -57,7 +57,7 @@ export const SCRIPTS = {
     await say(['Chapter 2 complete! Keep training your team. The road to Sparta opens in the next update.']);
   },
 
-  async shop(w) { await say(['Welcome to the Agora! What can I get you?'], 'Merchant'); await shop(); },
+  async shop(w) { await say([`Welcome to the ${w.map.name}! What can I get you?`], 'Merchant'); await shop(w.map.town, w.map.name); },
 
   async heal(w) {
     const opts = ['Heal my team', ...(S.box.length ? ['Swap creatures'] : []), 'Never mind'];

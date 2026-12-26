@@ -97,6 +97,7 @@ export class World extends Phaser.Scene {
     if (trig) { this.run(SCRIPTS[trig.script](this)); return; }
     if (await this.checkTrainers()) return;
     const ch = this.tileAt(S.x, S.y), wild = this.map.wild;
+    if (S.repel > 0) { S.repel--; if (S.repel === 0) toast("Pan's Pipes stopped playing."); return; }
     if (TILES[ch].grass && wild && lead() && Math.random() < wild.rate) this.run(this.wildBattle());
   }
 

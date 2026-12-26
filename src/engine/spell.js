@@ -1,6 +1,6 @@
 // Adaptive spelling engine: picks words, grades answers, tracks progress.
 import { WORDS, LINES, PAT } from '../data/words.js';
-import { S } from './state.js';
+import { S, today } from './state.js';
 
 const INT = [0, 2, 5, 12, 30, 70];   // turns before a word comes back, by mastery box
 let recent = [], lastRes = [];
@@ -61,21 +61,28 @@ export function grade(target, typed) {
   const d = lev(a, t);
   return t.length >= 4 && d <= (t.length >= 8 ? 2 : 1) ? 'near' : 'miss';
 }
-export function record(word, res, typed) {
+// hinted: the word was spelled with a hint (Owl's Eye). It counts as correct but does not build mastery.
+export function record(word, res, typed, hinted) {
   const r = rec(word); r.a++;
-  if (res === 'ok') { r.ok++; r.b = Math.min(5, r.b + 1); }
+  const day = today(); day.a++; day[res === 'ok' ? 'ok' : res]++; if (hinted) { day.hint++; S.st.hints++; }
+  if (res === 'ok') { S.st.streak++; S.st.best = Math.max(S.st.best, S.st.streak); } else S.st.streak = 0;
+  if (res === 'ok') { r.ok++; if (!hinted) r.b = Math.min(5, r.b + 1); }
   else { if (res === 'near') { r.n++; r.b = Math.max(0, r.b - 1); } else { r.x++; r.b = 0; } r.m.unshift(typed); r.m = r.m.slice(0, 3); }
   r.l = S.turn; S.turn++;
   S.st.att++; if (res === 'ok') S.st.ok++;
+  day.mastered = Object.values(S.words).filter(x => x.b >= 3).length;
   lastRes.unshift(res === 'ok'); lastRes = lastRes.slice(0, 8);
 }
 // Typing speed: letters per second on correct answers. Critical hit = beating his own recent average.
-export function speedCheck(len, ms) {
-  const cps = len / Math.max(ms / 1000, 0.3); const h = S.st.cps;
+// easy: Runner's Sandals make a swift hit count at 95% of his average instead of 110%.
+export function speedCheck(len, ms, easy) {
+  ms = Math.max(ms, len * 80, 300);   // cap at 12.5 letters/sec so a paste or a glitch can't skew the numbers
+  const cps = len / (ms / 1000); const h = S.st.cps;
+  const td = today(); td.ch += len; td.ms += ms;
   const avg = h.length >= 3 ? h.reduce((a, b) => a + b, 0) / h.length : null;
   h.push(+cps.toFixed(2)); if (h.length > 15) h.shift();
   const day = new Date().toISOString().slice(0, 10); const log = S.st.log; const last = log.at(-1);
   if (last && last.d === day) { last.n++; last.c += cps; } else { log.push({ d: day, n: 1, c: cps }); if (log.length > 60) log.shift(); }
-  return { cps, crit: avg != null && cps >= avg * 1.1, avg };
+  return { cps, crit: avg != null && cps >= avg * (easy ? 0.95 : 1.1), avg };
 }
 export { PAT };

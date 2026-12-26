@@ -2,6 +2,7 @@
 import { S, save, saveCode, loadCode, maxHp, monName, healAll, wipe } from '../engine/state.js';
 import { SPECIES, TYPES, xpNeed } from '../data/creatures.js';
 import { WORDS, PAT } from '../data/words.js';
+import { ITEMS, SOUVENIRS, sellsHere } from '../data/items.js';
 import { patStats } from '../engine/spell.js';
 import { speak, blip } from '../engine/speech.js';
 
@@ -77,8 +78,25 @@ export function partyPanel() {
 }
 export function bagPanel() {
   return panel('Bag', {
-    html: () => `<p>Drachmas: <b>${S.dr}</b></p><div class="mon"><span class="e">🍯</span><div class="mi"><b>Ambrosia × ${S.bag.ambrosia}</b><span class="small">Food of the gods. Heals 30 HP.</span></div><button data-use="ambrosia" ${S.bag.ambrosia ? '' : 'disabled'}>Use</button></div><div class="mon"><span class="e">📜</span><div class="mi"><b>Binding scroll × ${S.bag.scroll}</b><span class="small">Use in a wild battle, then spell a word to catch the creature.</span></div></div>${S.laurels.length ? `<p>Laurels: ${S.laurels.map(esc).join(', ')}</p>` : ''}`,
-    bind: (p, render) => { const b = p.querySelector('[data-use]'); if (b) b.onclick = async () => { const hurt = S.party.filter(m => m.hp < maxHp(m)); if (!hurt.length) { toast('Everyone is already healthy.'); return; } const i = await choose('Heal which creature?', hurt.map(m => `${monName(m)} (${m.hp}/${maxHp(m)})`)); if (i < 0) return; const m = hurt[i]; m.hp = Math.min(maxHp(m), m.hp + 30); S.bag.ambrosia--; save(); render(); }; },
+    html: () => {
+      const have = Object.keys(ITEMS).filter(k => S.bag[k] > 0);
+      const rows = have.map(k => { const it = ITEMS[k]; const usable = it.use !== 'battle'; return `<div class="mon"><span class="e">${it.e}</span><div class="mi"><b>${esc(it.name)} × ${S.bag[k]}</b><span class="small">${esc(it.desc)}${it.use === 'battle' ? ' (Use in battle.)' : ''}</span></div>${usable ? `<button data-use="${k}">Use</button>` : ''}</div>`; }).join('');
+      const souv = S.souvenirs.map(k => SOUVENIRS[k]).filter(Boolean);
+      return `<p>Drachmas: <b>${S.dr}</b>${S.repel > 0 ? ` · Pan's Pipes: ${S.repel} steps left` : ''}</p>${rows || '<p class="small">Your bag is empty. Visit a market!</p>'}
+        ${S.laurels.length ? `<h3>Laurels</h3><p>${S.laurels.map(esc).join(' · ')}</p>` : ''}
+        <h3>Souvenirs (${souv.length} of ${Object.keys(SOUVENIRS).length})</h3>${souv.length ? `<div class="journal">${souv.map(v => `<div class="jx"><span class="e">${v.e}</span><b>${esc(v.name)}</b><span class="small">${esc(v.fact)}</span></div>`).join('')}</div>` : '<p class="small">Each town\'s market sells souvenirs from ancient Greece. Collect them all!</p>'}`;
+    },
+    bind: (p, render) => p.querySelectorAll('[data-use]').forEach(b => b.onclick = async () => {
+      const id = b.dataset.use, it = ITEMS[id];
+      if (id === 'pipes') { S.bag.pipes--; S.repel += 100; save(); toast("You play Pan's Pipes. Wild creatures will stay away for 100 steps."); return render(); }
+      if (id === 'honeycake') { if (!S.party.some(m => m.hp > 0 && m.hp < maxHp(m))) { toast('Everyone is already healthy.'); return; } S.bag.honeycake--; S.party.forEach(m => { if (m.hp > 0) m.hp = Math.min(maxHp(m), m.hp + 25); }); save(); toast('Your team shared a honey cake.'); return render(); }
+      const list = S.party.filter(m => id === 'feather' ? m.hp <= 0 : m.hp > 0 && m.hp < maxHp(m));
+      if (!list.length) { toast(id === 'feather' ? 'Nobody has fainted.' : 'Everyone is already healthy.'); return; }
+      const i = await choose(`Use ${it.name} on which creature?`, list.map(m => `${monName(m)} (${m.hp}/${maxHp(m)})`)); if (i < 0) return;
+      const m = list[i];
+      if (id === 'ambrosia') m.hp = Math.min(maxHp(m), m.hp + 30); else if (id === 'nectar') m.hp = maxHp(m); else if (id === 'feather') m.hp = Math.ceil(maxHp(m) / 2);
+      S.bag[id]--; blip('lvl'); save(); render();
+    }),
   });
 }
 export function journalPanel() {
@@ -96,6 +114,7 @@ export function parentPanel() {
       const trouble = ws.filter(([, r]) => r.x + r.n > 0).sort((a, b) => (b[1].x + b[1].n - b[1].ok * 0.3) - (a[1].x + a[1].n - a[1].ok * 0.3)).slice(0, 15);
       const days = st.log.slice(-10);
       return `<div class="tiles"><div><b>${ws.length}</b>words practiced</div><div><b>${st.att ? Math.round(st.ok / st.att * 100) : 0}%</b>right first try</div><div><b>${ws.filter(([, r]) => r.b >= 3).length}</b>words solid (3 in a row)</div><div><b>${st.cps.length ? (st.cps.reduce((a, b) => a + b, 0) / st.cps.length).toFixed(1) : '–'}</b>letters per second, recent</div></div>
+      <div class="row"><a class="btn" href="report.html" target="_blank" rel="noopener">Open the full progress report</a><span class="small">Best streak: ${st.best} words in a row · Hints used: ${st.hints}</span></div>
       <h3>Typing speed by day</h3>${days.length ? `<table>${days.map(d => `<tr><td>${esc(d.d)}</td><td style="text-align:right">${(d.c / d.n).toFixed(1)} letters/sec</td><td style="text-align:right">${d.n} words</td></tr>`).join('')}</table>` : '<p class="small">No typing yet.</p>'}
       <h3>Spelling patterns, weakest first</h3>${pats.length ? `<table>${pats.map(([k, a, r]) => `<tr><td>${PAT[k]}</td><td style="text-align:right">${a} tries</td><td style="width:40%">${bar(r, 1)}</td><td style="text-align:right">${Math.round(r * 100)}%</td></tr>`).join('')}</table>` : '<p class="small">No battles yet.</p>'}
       <h3>Trouble words</h3>${trouble.length ? `<table>${trouble.map(([w, r]) => `<tr><td><b>${esc(w)}</b></td><td class="small">${r.m.map(esc).join(', ')}</td><td style="text-align:right">${r.ok}/${r.a}</td></tr>`).join('')}</table>` : '<p class="small">Nothing missed yet.</p>'}
@@ -145,12 +164,18 @@ export function pickStarter(ids) {
   });
 }
 
-// ---- shop
-export function shop() {
-  const items = [['ambrosia', 'Ambrosia', '🍯', 25, 'Heals 30 HP.'], ['scroll', 'Binding scroll', '📜', 20, 'Catch wild creatures.']];
-  return panel('Agora Market', {
-    html: () => `<p>You have <b>${S.dr}</b> drachmas.</p>${items.map(([k, n, e, c, d]) => `<div class="mon"><span class="e">${e}</span><div class="mi"><b>${n}</b> · ${c} drachmas<span class="small">${d} You have ${S.bag[k]}.</span></div><button data-buy="${k}" data-c="${c}" ${S.dr >= c ? '' : 'disabled'}>Buy 1</button></div>`).join('')}<p class="small">Fun fact: a drachma was a real silver coin in ancient Greece.</p>`,
-    bind: (p, render) => p.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const c = +b.dataset.c; if (S.dr < c) return; S.dr -= c; S.bag[b.dataset.buy]++; blip('catch'); save(); render(); }),
+// ---- shop: each town sells its own items plus everything from earlier towns
+export function shop(town, title) {
+  const items = Object.entries(ITEMS).filter(([, it]) => sellsHere(it, town));
+  const souv = Object.entries(SOUVENIRS).filter(([, v]) => sellsHere(v, town));
+  return panel(title || 'Market', {
+    html: () => `<p>You have <b>${S.dr}</b> drachmas. <span class="small">Earn more by spelling correctly. Perfect battles pay a bonus!</span></p>
+      ${items.map(([k, it]) => `<div class="mon"><span class="e">${it.e}</span><div class="mi"><b>${esc(it.name)}</b> <span class="small">${it.price} dr · you have ${S.bag[k] || 0}</span><span class="small">${esc(it.desc)}</span></div><button data-buy="${k}" ${S.dr >= it.price ? '' : 'disabled'}>Buy</button></div>`).join('')}
+      <h3>Souvenirs</h3>${souv.map(([k, v]) => { const own = S.souvenirs.includes(k); return `<div class="mon"><span class="e">${v.e}</span><div class="mi"><b>${esc(v.name)}</b> <span class="small">${v.price} dr</span><span class="small">${own ? esc(v.fact) : 'Buy it to learn its story and add it to your collection.'}</span></div>${own ? '<span class="small">Owned</span>' : `<button data-souv="${k}" ${S.dr >= v.price ? '' : 'disabled'}>Buy</button>`}</div>`; }).join('')}`,
+    bind: (p, render) => {
+      p.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const it = ITEMS[b.dataset.buy]; if (S.dr < it.price) return; S.dr -= it.price; S.bag[b.dataset.buy] = (S.bag[b.dataset.buy] || 0) + 1; blip('catch'); save(); render(); });
+      p.querySelectorAll('[data-souv]').forEach(b => b.onclick = () => { const v = SOUVENIRS[b.dataset.souv]; if (S.dr < v.price || S.souvenirs.includes(b.dataset.souv)) return; S.dr -= v.price; S.souvenirs.push(b.dataset.souv); blip('lvl'); save(); render(); toast(`${v.name} added to your souvenirs!`); });
+    },
   });
 }
 

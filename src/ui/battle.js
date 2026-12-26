@@ -4,6 +4,7 @@ import { SPECIES, TYPES, MOVES, typeMult, xpNeed } from '../data/creatures.js';
 import { pickWord, grade, record, marks, speedCheck, norm } from '../engine/spell.js';
 import { speak, blip, hush } from '../engine/speech.js';
 import { esc, lock, unlock, choose } from './ui.js';
+import { ITEMS } from '../data/items.js';
 
 const TM = { q: 1, p: 1.7, u: 2.6 };
 // Word tiers by region: [quick, power]. Ultimate moves unlock in Sparta (region 4).
@@ -22,7 +23,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 export function battle(opts) {
   lock();
   return new Promise(resolve => {
-    const B = { ...opts, fi: 0, ai: S.party.findIndex(m => m.hp > 0), used: new Set(), busy: false };
+    const B = { ...opts, fi: 0, ai: S.party.findIndex(m => m.hp > 0), used: new Set(), busy: false, words: 0, right: 0, misses: 0, hint: false, sandals: false, quill: false };
     B.used.add(B.ai);
     const foe = () => B.foes[B.fi], me = () => S.party[B.ai];
     const el = document.createElement('div'); el.className = 'battle';
@@ -64,7 +65,8 @@ export function battle(opts) {
       B.busy = false; const m = me(), mv = MOVES[SPECIES[m.sp].type], ultOk = opts.region >= ULT_REGION;
       const f = foe(), tm = typeMult(SPECIES[m.sp].type, SPECIES[f.sp].type);
       const hint = tm > 1 ? 'Strong against this foe!' : tm < 1 ? 'Weak against this foe.' : '';
-      $('#bp').innerHTML = `<div class="msg">${esc(text || `What will ${monName(m)} do?`)} <span class="small">${hint}</span></div>
+      const armed = [B.hint && "Owl's Eye ready", B.quill && "Muse's Quill ready", B.sandals && "Runner's Sandals on"].filter(Boolean).join(' · ');
+      $('#bp').innerHTML = `<div class="msg">${esc(text || `What will ${monName(m)} do?`)} <span class="small">${hint}</span><span class="streak">Streak ${S.st.streak}${armed ? ' · ' + armed : ''}</span></div>
         <div class="moves"><button class="mv t1" data-t="q"><b>1 · ${mv[0]}</b><span>Quick: easier word</span></button><button class="mv t2" data-t="p"><b>2 · ${mv[1]}</b><span>Power: harder word</span></button><button class="mv t3" data-t="u" ${ultOk ? '' : 'disabled'}><b>3 · ${mv[2]}</b><span>${ultOk ? 'Ultimate: sentence' : 'Unlocks in Sparta'}</span></button></div>
         <div class="row"><button class="ghost" id="bag">Bag</button><button class="ghost" id="sw" ${S.party.filter(x => x.hp > 0).length > 1 ? '' : 'disabled'}>Switch</button>${opts.wild ? '<button class="ghost" id="run">Run</button>' : ''}</div>`;
       $('#bp').querySelectorAll('[data-t]').forEach(b => b.onclick = () => attack(b.dataset.t));
@@ -79,14 +81,15 @@ export function battle(opts) {
       B.keys = null;
       return new Promise(done => {
         const blank = item.s.replace(new RegExp(item.w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'), '______');
-        $('#bp').innerHTML = `<div class="msg">${esc(title)}</div>${S.clue ? `<div class="clue">${esc(blank)}</div>` : ''}
+        const hinted = B.hint; B.hint = false;
+        $('#bp').innerHTML = `<div class="msg">${esc(title)}</div>${S.clue ? `<div class="clue">${esc(blank)}</div>` : ''}${hinted ? `<div class="clue">Owl's Eye: it starts with <b>${esc(item.w[0])}</b></div>` : ''}
           <form id="fm" autocomplete="off"><input id="ans" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type the word"></form>
           <div class="row"><button id="go">Go!</button><button class="ghost" id="hr">Hear again</button><button class="ghost" id="sl">Slower</button></div>`;
         window.__item = item; const inp = $('#ans'); let t0 = 0; inp.focus();
         inp.addEventListener('input', () => { if (!t0) t0 = performance.now(); });
         const say = slow => speak([item.w, item.s, item.w], slow);
         $('#hr').onclick = () => { say(false); inp.focus(); }; $('#sl').onclick = () => { say(true); inp.focus(); };
-        const submit = () => { const v = inp.value; if (!v.trim()) return; done({ res: grade(item.w, v), typed: v.trim(), ms: t0 ? performance.now() - t0 : 3000 }); };
+        const submit = () => { const v = inp.value; if (!v.trim()) return; done({ res: grade(item.w, v), typed: v.trim(), ms: t0 ? performance.now() - t0 : 3000, hinted }); };
         $('#fm').onsubmit = e => { e.preventDefault(); submit(); }; $('#go').onclick = submit;
         say(false);
       });
@@ -112,9 +115,17 @@ export function battle(opts) {
       const tiers = TIERS[opts.region] || TIERS[1];
       const item = pickWord(tier === 'q' ? tiers[0] : tiers[1], opts.focus);
       const r = await spellPrompt(item, tier === 'q' ? 'Listen, then spell the word.' : 'A harder word. Listen carefully!');
-      record(item.w, r.res, r.typed);
-      let q = r.res === 'ok' ? 1 : r.res === 'near' ? 0.5 : 0, crit = false;
-      if (r.res === 'ok') crit = speedCheck(item.w.length, r.ms).crit;
+      record(item.w, r.res, r.typed, r.hinted);
+      B.words++; if (r.res === 'ok') B.right++; else B.misses++;
+      let q = r.res === 'ok' ? 1 : r.res === 'near' ? 0.5 : 0, crit = false, retried = false;
+      if (r.res === 'ok') crit = speedCheck(item.w.length, r.ms, B.sandals).crit;
+      // Muse's Quill: one more try after a miss. The first try still counts as a miss in his record.
+      if (r.res !== 'ok' && B.quill) {
+        B.quill = false; S.st.retries++;
+        await tell("The Muse's Quill glows. One more try!", 1100);
+        const r2 = await spellPrompt(item, 'Listen again and try once more.');
+        if (r2.res === 'ok') { q = 0.5; retried = true; } else r.typed = r2.typed;
+      }
       const tm = typeMult(mt, ft);
       const d = q ? Math.max(1, Math.round(atk(m) * TM[tier] * tm * q * (crit ? 1.5 : 1) * rnd(0.9, 1.1))) : 0;
       save();
@@ -122,7 +133,8 @@ export function battle(opts) {
       else blip('miss');
       const eff = tm > 1 ? " It's super effective!" : tm < 1 ? " It's not very effective." : '';
       const name = monName(m), moveName = mv[tier === 'q' ? 0 : 1];
-      if (r.res === 'ok') await tell(`${crit ? 'Swift! Critical hit! ' : ''}"${item.w}" is right! ${name} used ${moveName} for ${d} damage.${eff}`, 1500);
+      if (r.res === 'ok') await tell(`${crit ? 'Swift! Critical hit! ' : ''}"${item.w}" is right! ${name} used ${moveName} for ${d} damage.${eff}${S.st.streak >= 5 && S.st.streak % 5 === 0 ? ` That's ${S.st.streak} in a row!` : ''}`, 1500);
+      else if (retried) await tell(`Second try worked! "${item.w}" is right. ${moveName} hit for ${d}.`, 1500);
       else { await fixUp(item, r.typed, r.res === 'near' ? `So close! ${moveName} grazed it for ${d}.` : `${moveName} missed!`); }
       await afterPlayer();
     }
@@ -151,6 +163,10 @@ export function battle(opts) {
       }
       draw(); save();
       if (!opts.wild && B.fi < B.foes.length - 1) { B.fi++; S.seen[foe().sp] = true; draw(); return menu(`${opts.trainer.name} sends out ${monName(foe())}!`); }
+      // Drachmas reward accurate spelling: some for each correct word, a bonus for a battle with no misses.
+      const perfect = B.words > 0 && B.misses === 0;
+      const coins = (opts.wild ? 4 : 0) + B.right * 2 + (perfect ? (opts.wild ? 10 : 25) : 0);
+      if (coins) { S.dr += coins; blip('catch'); await tell(`You earned ${coins} drachmas for your spelling${perfect ? ', including a perfect-battle bonus' : ''}!`, 1500); }
       finish('win');
     }
 
@@ -166,26 +182,39 @@ export function battle(opts) {
 
     // ---------- bag
     async function bag() {
-      const items = [];
-      if (S.bag.ambrosia > 0) items.push(['ambrosia', `Ambrosia × ${S.bag.ambrosia}`]);
-      if (opts.wild && S.bag.scroll > 0) items.push(['scroll', `Binding scroll × ${S.bag.scroll}`]);
-      if (!items.length) return menu(opts.wild ? 'Your bag is empty! Buy scrolls and ambrosia at the market.' : 'Nothing useful in your bag. (Binding scrolls only work on wild creatures.)');
-      const k = await choose('Use which item?', items.map(i => i[1]));
+      const keys = Object.keys(ITEMS).filter(k => S.bag[k] > 0 && ITEMS[k].use !== 'field' && (opts.wild || !/scroll/.test(k)));
+      if (!keys.length) return menu(opts.wild ? 'Nothing to use! Buy items at a market.' : 'Nothing useful in your bag. (Binding scrolls only work on wild creatures.)');
+      const k = await choose('Use which item?', keys.map(k => `${ITEMS[k].name} × ${S.bag[k]}`));
       if (k < 0) return menu();
-      B.busy = true;
-      if (items[k][0] === 'ambrosia') {
-        const m = me(); S.bag.ambrosia--; m.hp = Math.min(maxHp(m), m.hp + 30); bars(); blip('lvl'); await tell(`${monName(m)} ate ambrosia and feels better!`); return foeTurn();
+      const id = keys[k], it = ITEMS[id];
+      // Helpers that change the next word cost no turn.
+      if (id === 'owleye') { S.bag.owleye--; B.hint = true; save(); return menu("Owl's Eye is ready. It will show the first letter of your next word."); }
+      if (id === 'quill') { S.bag.quill--; B.quill = true; save(); return menu("The Muse's Quill is ready. If you miss your next word, you get one more try."); }
+      if (id === 'sandals') { if (B.sandals) return menu('You are already wearing them!'); S.bag.sandals--; B.sandals = true; save(); return menu("Runner's Sandals on! Swift hits are easier for the rest of this battle."); }
+      if (id === 'scroll' || id === 'goldscroll') { B.busy = true; return bind(id); }
+      // Healing items use up your turn.
+      let target = me();
+      if (id === 'feather' || id === 'nectar') {
+        const list = S.party.filter(m => id === 'feather' ? m.hp <= 0 : m.hp > 0 && m.hp < maxHp(m));
+        if (!list.length) return menu(id === 'feather' ? 'Nobody needs a Phoenix Feather right now.' : 'Everyone is already healthy.');
+        const j = await choose(`Use ${it.name} on which creature?`, list.map(m => `${monName(m)} (${m.hp}/${maxHp(m)})`)); if (j < 0) return menu();
+        target = list[j];
       }
-      return bind();
+      B.busy = true; S.bag[id]--; blip('lvl');
+      if (id === 'ambrosia') { target.hp = Math.min(maxHp(target), target.hp + 30); await tell(`${monName(target)} ate ambrosia and feels better!`); }
+      if (id === 'nectar') { target.hp = maxHp(target); await tell(`${monName(target)} drank nectar and is fully healed!`); }
+      if (id === 'feather') { target.hp = Math.ceil(maxHp(target) / 2); await tell(`The Phoenix Feather glows. ${monName(target)} is back on its feet!`); }
+      if (id === 'honeycake') { S.party.forEach(m => { if (m.hp > 0) m.hp = Math.min(maxHp(m), m.hp + 25); }); await tell('Everyone shares a honey cake. Your team feels better!'); }
+      bars(); save(); return foeTurn();
     }
-    async function bind() {
-      const f = foe(); S.bag.scroll--;
+    async function bind(kind) {
+      const f = foe(); S.bag[kind]--;
       const item = pickWord(f.lvl < 5 ? [1] : [1, 2]);
       const r = await spellPrompt(item, 'You unroll a binding scroll. Spell the word to bind the creature!');
-      record(item.w, r.res, r.typed); save();
+      record(item.w, r.res, r.typed, r.hinted); save();
       if (r.res === 'miss') { await fixUp(item, r.typed, 'The scroll fizzled!'); return foeTurn(); }
       const frac = f.hp / maxHp(f);
-      let chance = (0.25 + 0.75 * (1 - frac)) * SPECIES[f.sp].catch * (r.res === 'near' ? 0.5 : 1);
+      let chance = (0.25 + 0.75 * (1 - frac)) * SPECIES[f.sp].catch * (r.res === 'near' ? 0.5 : 1) * (kind === 'goldscroll' ? 1.8 : 1);
       chance = Math.min(0.95, chance + (frac < 0.25 ? 0.2 : 0));
       msg('The scroll glows and wraps around it...'); $('#fs').classList.add('binding'); await wait(600); blip('catch'); await wait(600); blip('catch'); await wait(600);
       $('#fs').classList.remove('binding');

@@ -1,5 +1,10 @@
 // Entry point: title screen, then the game world.
-import { hasSave, load, setState, freshState, save, S } from './engine/state.js';
+import { hasSave, load, setState, freshState, save, S, today } from './engine/state.js';
+
+// Count minutes played for the progress report: only minutes with a key press or click, while the tab is visible.
+let lastInput = 0;
+['keydown', 'pointerdown'].forEach(ev => document.addEventListener(ev, () => { lastInput = Date.now(); }, true));
+setInterval(() => { if (S && document.visibilityState === 'visible' && Date.now() - lastInput < 60000) { today().min++; save(); } }, 60000);
 import { titleScreen, say } from './ui/ui.js';
 import { World } from './scenes/World.js';
 

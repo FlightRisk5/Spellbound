@@ -10,7 +10,9 @@ Controls: arrow keys or WASD to walk, Space or Enter to talk, Esc for the menu. 
 
 ## What's in this version
 
-**Chapter 2 (new):** the Owl Laurel breaks the Titans' boulder on Marathon Road, opening the village of Marathon, the Parnassus Trail and Delphi. Apollo's trial at the Temple of Apollo focuses on sound-alike words (their/there/they're, its/it's and more). Six new creatures, three trainers, a second rival battle, and shrines and markets in each town.
+**Shops and progress report (new):** every town's market sells more (Nectar, Owl's Eye hints, Phoenix Feathers, Runner's Sandals, Pan's Pipes, Golden Scrolls, Muse's Quill, Honey Cakes) plus collectible souvenirs with history facts. Drachmas come from spelling correctly, with a bonus for perfect battles. `report.html` is a printable progress report for parents: accuracy and typing speed by day, week-over-week changes, weakest spelling patterns, trouble words and mastered words.
+
+**Chapter 2:** the Owl Laurel breaks the Titans' boulder on Marathon Road, opening the village of Marathon, the Parnassus Trail and Delphi. Apollo's trial at the Temple of Apollo focuses on sound-alike words (their/there/they're, its/it's and more). Six new creatures, three trainers, a second rival battle, and shrines and markets in each town.
 
 **Chapter 1:**
 

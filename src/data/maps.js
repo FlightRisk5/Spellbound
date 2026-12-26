@@ -61,7 +61,7 @@ function athens() {
     signs: [
       { x: 16, y: 8, text: ['THE ACROPOLIS', 'Temple of Athena, protector of the city.'] },
       { x: 27, y: 12, text: ['EAST: MARATHON ROAD', 'Wild creatures live in the tall grass.'] },
-      { x: 7, y: 12, text: ['AGORA MARKET', 'Ambrosia and binding scrolls for sale.'] },
+      { x: 7, y: 12, text: ['AGORA MARKET', 'Healing items, scrolls, hint items and souvenirs.'] },
       { x: 24, y: 12, text: ['SHRINE OF ASCLEPIUS', 'Asclepius was the Greek god of medicine. Rest here to heal your team.'] },
       { x: 26, y: 19, text: ["THE STOA: ATHENA'S TRIAL", 'Win here to earn the Owl Laurel.'] },
     ],
@@ -99,10 +99,10 @@ function home() {
     npcs: [{ id: 'mom', x: 2, y: 4, look: 'mom', dir: 'right', script: 'mom' }] };
 }
 // Markets and shrines look the same in every town; `back` is where the door leads outside.
-function market(name, region, back) {
+function market(name, region, back, town) {
   const { g, ex } = room(9, 8);
   rect(g, 2, 3, 5, 1, 'c'); rect(g, 1, 2, 1, 1, 'h'); rect(g, 7, 2, 1, 1, 'h');
-  return { name, region, bg: 'athens', indoor: true, grid: done(g),
+  return { name, region, town, bg: 'athens', indoor: true, grid: done(g),
     warps: [{ x: ex, y: 7, ...back, dir: 'down' }], signs: [],
     npcs: [{ id: 'shop', x: 4, y: 2, look: 'merchant', dir: 'down', script: 'shop' }] };
 }
@@ -281,11 +281,11 @@ function apollo() {
 
 export const MAPS = {
   athens: athens(), temple: temple(), home: home(), stoa: stoa(), marathon: marathon(),
-  market: market('Agora Market', 1, { to: 'athens', tx: 6, ty: 12 }),
+  market: market('Agora Market', 1, { to: 'athens', tx: 6, ty: 12 }, 'athens'),
   shrine: shrine('Shrine of Asclepius', 1, { to: 'athens', tx: 23, ty: 12 }),
   marathonv: marathonVillage(), parnassus: parnassus(), delphi: delphi(), apollo: apollo(),
-  market_m: market('Marathon Market', 2, { to: 'marathonv', tx: 17, ty: 15 }),
+  market_m: market('Marathon Market', 2, { to: 'marathonv', tx: 17, ty: 15 }, 'marathon'),
   shrine_m: shrine('Marathon Shrine', 2, { to: 'marathonv', tx: 6, ty: 8 }),
-  market_d: market('Delphi Market', 3, { to: 'delphi', tx: 6, ty: 15 }),
+  market_d: market('Delphi Market', 3, { to: 'delphi', tx: 6, ty: 15 }, 'delphi'),
   shrine_d: shrine('Delphi Shrine', 3, { to: 'delphi', tx: 21, ty: 12 }),
 };
