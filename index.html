@@ -64,6 +64,17 @@ table{width:100%;border-collapse:collapse;font-size:.85em}td{padding:.35em .3em;
 .title{background:radial-gradient(ellipse at 50% 30%,#4a2f7a,#1b1029 70%)}
 .hero{margin:auto;text-align:center;max-width:34em;padding:1em}
 .logo{font:700 4em Fredoka;color:var(--gold);text-shadow:0 4px 0 #7a3fb0}.sub{font:600 1.6em Fredoka;color:#e9d8ff;margin-bottom:.6em}
+.hero.wide{max-width:46em;width:100%}
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(10em,1fr));gap:.7em;margin:1em 0}
+.player{display:flex;flex-direction:column;align-items:center;gap:.25em;background:var(--paper);color:var(--paperink);border-radius:16px;padding:.9em .6em;font-weight:400}
+.player .e{font-size:2.6em;line-height:1}.player b{font-family:Fredoka;font-size:1.2em}.player .small{color:#5b4a73}
+.player.add{background:transparent;color:var(--ink);border:2px dashed var(--line)}.player.add .e{color:var(--gold)}
+.gamepick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7em;margin:1em 0}
+.gp{display:flex;flex-direction:column;align-items:center;gap:.3em;background:var(--panel2);color:var(--ink);border:3px solid transparent;border-radius:16px;padding:.9em;font-weight:400}
+.gp.on,.gr.on{border-color:var(--gold)}.gp .e{font-size:2.4em}.gp b{font-family:Fredoka}
+.gr{background:var(--panel2);color:var(--ink);border:3px solid transparent}
+.field{display:block;text-align:left;max-width:20em;margin:0 auto}.field input{margin-top:.3em}
+a.btn.ghostlink{background:transparent;color:var(--ink);border:2px solid var(--line)}
 .hero input{max-width:14em;margin:.6em auto 0;display:block;text-align:center}
 /* battle */
 .battle{position:absolute;inset:0;background:var(--panel);display:flex;flex-direction:column}

@@ -122,7 +122,7 @@ function stoa() {
     signs: [{ x: 4, y: 14, scroll: 'ie' }],
     npcs: [
       { id: 'iris', x: 4, y: 11, look: 'apprentice', dir: 'right', trainer: { name: 'Apprentice Iris', sight: 3, team: [['glaux', 6], ['dryadsprout', 6]], reward: 80,
-        before: ['Halt! To reach Athena, you must get past me.', 'Every word in this hall follows the i-before-e rule... or breaks it!'], after: ['You know your ie and ei. Go on.'] } },
+        before: ['Halt! To reach Athena, you must get past me.', 'The words in this hall follow the spelling rule on the scroll by the door... or break it!'], after: ['You know your ie and ei. Go on.'] } },
       { id: 'nikos', x: 8, y: 7, look: 'apprentice2', dir: 'left', trainer: { name: 'Apprentice Nikos', sight: 3, team: [['myrmidant', 7], ['harpychick', 7]], reward: 90,
         before: ["Athena's owls see everything. Let's see how well you spell!"], after: ['Wise and quick. Athena will like you.'] } },
       { id: 'athena2', x: 6, y: 2, look: 'athena', dir: 'down', script: 'athenaTrial' },

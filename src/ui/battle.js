@@ -5,6 +5,7 @@ import { pickWord, grade, record, marks, speedCheck, norm } from '../engine/spel
 import { speak, blip, hush } from '../engine/speech.js';
 import { esc, lock, unlock, choose } from './ui.js';
 import { ITEMS } from '../data/items.js';
+import { focusFor } from '../data/words.js';
 
 const TM = { q: 1, p: 1.7, u: 2.6 };
 // Word tiers by region: [quick, power]. Ultimate moves unlock in Sparta (region 4).
@@ -23,6 +24,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
 export function battle(opts) {
   lock();
   return new Promise(resolve => {
+    opts.focus = focusFor(opts.focus);
     const B = { ...opts, fi: 0, ai: S.party.findIndex(m => m.hp > 0), used: new Set(), busy: false, words: 0, right: 0, misses: 0, hint: false, sandals: false, quill: false };
     B.used.add(B.ai);
     const foe = () => B.foes[B.fi], me = () => S.party[B.ai];

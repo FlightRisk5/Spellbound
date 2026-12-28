@@ -1,12 +1,38 @@
 // Game state, saving and creature helpers.
 import { SPECIES, hpAt, atkAt, xpNeed } from '../data/creatures.js';
 
-const KEY = 'spellbound-olympus-v1';
-export let S = null;
+// ---- player profiles: each player has a name, a game and a grade level, and their own save.
+const LEGACY = 'spellbound-olympus-v1', PKEY = 'spellbound-profiles';
+export const saveKey = id => `${LEGACY}:${id}`;
+let KEY = LEGACY;
+export let S = null, profile = null;
 
-export function freshState(name) {
+export function profiles() {
+  let list = [];
+  try { list = JSON.parse(localStorage.getItem(PKEY) || '[]'); } catch (e) {}
+  // A save from before profiles existed becomes the first player.
+  try {
+    const old = localStorage.getItem(LEGACY);
+    if (old && !list.length) {
+      const d = JSON.parse(old), p = { id: 'p' + Date.now().toString(36), name: d.name || 'Player 1', game: 'olympus', grade: 6 };
+      localStorage.setItem(saveKey(p.id), old); localStorage.removeItem(LEGACY); list = [p]; writeProfiles(list);
+    }
+  } catch (e) {}
+  return list;
+}
+function writeProfiles(list) { try { localStorage.setItem(PKEY, JSON.stringify(list)); } catch (e) {} }
+export function addProfile(name, game, grade) { const list = profiles(); const p = { id: 'p' + Date.now().toString(36), name, game, grade }; list.push(p); writeProfiles(list); return p; }
+export function updateProfile(id, changes) { const list = profiles(); const p = list.find(x => x.id === id); if (p) Object.assign(p, changes); writeProfiles(list); return p; }
+export function removeProfile(id) {
+  writeProfiles(profiles().filter(p => p.id !== id));
+  try { localStorage.removeItem(saveKey(id)); localStorage.removeItem('princess-spell-v1:' + id); } catch (e) {}
+}
+export function selectProfile(id) { profile = profiles().find(p => p.id === id) || null; KEY = profile ? saveKey(id) : LEGACY; return profile; }
+export function lastPlayed(id) { try { const raw = localStorage.getItem(saveKey(id)) || localStorage.getItem('princess-spell-v1:' + id); return raw ? JSON.parse(raw).t || 0 : 0; } catch (e) { return 0; } }
+
+export function freshState(name, grade = 6) {
   return {
-    v: 1, name, flags: {}, map: 'home', x: 6, y: 4, dir: 'down',
+    v: 1, name, grade, flags: {}, map: 'home', x: 6, y: 4, dir: 'down',
     party: [], box: [], bag: { ambrosia: 2, nectar: 0, scroll: 0, owleye: 0, feather: 0, sandals: 0, pipes: 0, goldscroll: 0, quill: 0, honeycake: 0 },
     souvenirs: [], repel: 0, dr: 150, laurels: [], started: new Date().toISOString().slice(0, 10),
     words: {}, lines: {}, turn: 0,
@@ -19,7 +45,7 @@ export function setState(s) { S = s; }
 export function hasSave() { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } }
 // Fill in anything an older save is missing, so saves from earlier versions keep working.
 export function migrate(s) {
-  const f = freshState(s.name);
+  const f = freshState(s.name, s.grade || (profile && profile.grade) || 6);
   for (const k in f) if (s[k] === undefined) s[k] = f[k];
   s.bag = Object.assign(f.bag, s.bag); s.st = Object.assign(f.st, s.st);
   return s;

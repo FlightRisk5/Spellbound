@@ -3,6 +3,7 @@ import { MAPS, TILES, TILE_ORDER } from '../data/maps.js';
 import { T, drawTiles, drawChar, LOOK_KEYS, DIRS } from './art.js';
 import { S, save, flag, healAll, makeMon, lead } from '../engine/state.js';
 import { rivalStarter, formAt } from '../data/creatures.js';
+import { focusFor } from '../data/words.js';
 import { isBusy, say, toast, mainMenu, lesson, lock, unlock, showMenuBar } from '../ui/ui.js';
 import { battle } from '../ui/battle.js';
 import { SCRIPTS } from './scripts.js';
@@ -59,7 +60,7 @@ export class World extends Phaser.Scene {
   walkable(x, y) { const ch = this.tileAt(x, y); return ch !== undefined && TILES[ch].walk && !this.activeNpcAt(x, y); }
 
   async onEnter() {
-    const l = this.map.lesson;
+    const l = focusFor(this.map.lesson);
     if (l && !S.flags['lesson_' + l]) { S.flags['lesson_' + l] = true; this.busy = true; await say(['A scroll hangs at the entrance. It explains the spelling rule this trial is built on.']); await lesson(l); this.busy = false; }
   }
 
@@ -108,7 +109,7 @@ export class World extends Phaser.Scene {
     if (!npc && this.tileAt(fx, fy) === 'c') npc = this.activeNpcAt(fx + dx, fy + dy);   // talk across a counter
     if (npc) { this.run(this.talk(npc)); return; }
     const sign = this.map.signs.find(s => s.x === fx && s.y === fy);
-    if (sign) this.run(sign.scroll ? lesson(sign.scroll) : say(sign.alt && flag(sign.alt.flag) ? sign.alt.text : sign.text));
+    if (sign) this.run(sign.scroll ? lesson(focusFor(sign.scroll)) : say(sign.alt && flag(sign.alt.flag) ? sign.alt.text : sign.text));
   }
   turnNpc(npc, dir) { const s = this.npcSprites.find(s => s.npc === npc); if (s) s.setTexture(`${npc.look}-${dir}`); }
   async talk(npc) {

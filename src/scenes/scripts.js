@@ -1,7 +1,8 @@
 // Story events for characters with a `script` instead of plain lines.
 import { S, save, healAll, makeMon, addMon, monName, maxHp } from '../engine/state.js';
 import { STARTERS } from '../data/creatures.js';
-import { say, choose, pickStarter, shop, toast } from '../ui/ui.js';
+import { say, choose, pickStarter, shop, toast, LESSONS } from '../ui/ui.js';
+import { focusFor } from '../data/words.js';
 import { battle } from '../ui/battle.js';
 import { blip } from '../engine/speech.js';
 
@@ -74,7 +75,7 @@ export const SCRIPTS = {
   async athenaTrial(w, npc) {
     if (S.laurels.includes('Owl Laurel')) return say(['You have already earned my laurel. Go well, hero.'], 'Athena');
     if (!S.defeated.iris || !S.defeated.nikos) return say(['First, get past my two apprentices.'], 'Athena');
-    await say(['You made it through the Stoa. Now face me!', 'I will use words that follow the ie and ei rule, and words that break it.'], 'Athena');
+    await say(['You made it through the Stoa. Now face me!', `My words are all about ${LESSONS[focusFor('ie')].title.toLowerCase()}. Remember the scroll by the door!`], 'Athena');
     const res = await battle({ wild: false, foes: [makeMon('glaux', 8), makeMon('myrmidon', 9), makeMon('dryad', 10)], trainer: { name: 'Athena' }, bg: 'temple', region: 1, focus: 'ie' });
     if (res !== 'win') { await w.whiteout(); return; }
     S.laurels.push('Owl Laurel'); S.dr += 300; S.flags.laurel1 = true; save(); blip('lvl');

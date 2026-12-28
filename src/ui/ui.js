@@ -1,5 +1,5 @@
 // HTML overlays drawn over the game canvas: dialog, choices, menus, shop, grown-ups' screen.
-import { S, save, saveCode, loadCode, maxHp, monName, healAll, wipe } from '../engine/state.js';
+import { S, save, saveCode, loadCode, maxHp, monName, healAll, wipe, profiles, addProfile, updateProfile, removeProfile, selectProfile, lastPlayed, hasSave, saveKey, profile } from '../engine/state.js';
 import { SPECIES, TYPES, xpNeed } from '../data/creatures.js';
 import { WORDS, PAT } from '../data/words.js';
 import { ITEMS, SOUVENIRS, sellsHere } from '../data/items.js';
@@ -114,7 +114,7 @@ export function parentPanel() {
       const trouble = ws.filter(([, r]) => r.x + r.n > 0).sort((a, b) => (b[1].x + b[1].n - b[1].ok * 0.3) - (a[1].x + a[1].n - a[1].ok * 0.3)).slice(0, 15);
       const days = st.log.slice(-10);
       return `<div class="tiles"><div><b>${ws.length}</b>words practiced</div><div><b>${st.att ? Math.round(st.ok / st.att * 100) : 0}%</b>right first try</div><div><b>${ws.filter(([, r]) => r.b >= 3).length}</b>words solid (3 in a row)</div><div><b>${st.cps.length ? (st.cps.reduce((a, b) => a + b, 0) / st.cps.length).toFixed(1) : '–'}</b>letters per second, recent</div></div>
-      <div class="row"><a class="btn" href="report.html" target="_blank" rel="noopener">Open the full progress report</a><span class="small">Best streak: ${st.best} words in a row · Hints used: ${st.hints}</span></div>
+      <div class="row"><a class="btn" href="report.html${profile ? '?p=' + encodeURIComponent(profile.id) : ''}" target="_blank" rel="noopener">Open the full progress report</a><span class="small">Best streak: ${st.best} words in a row · Hints used: ${st.hints}</span></div>
       <h3>Typing speed by day</h3>${days.length ? `<table>${days.map(d => `<tr><td>${esc(d.d)}</td><td style="text-align:right">${(d.c / d.n).toFixed(1)} letters/sec</td><td style="text-align:right">${d.n} words</td></tr>`).join('')}</table>` : '<p class="small">No typing yet.</p>'}
       <h3>Spelling patterns, weakest first</h3>${pats.length ? `<table>${pats.map(([k, a, r]) => `<tr><td>${PAT[k]}</td><td style="text-align:right">${a} tries</td><td style="width:40%">${bar(r, 1)}</td><td style="text-align:right">${Math.round(r * 100)}%</td></tr>`).join('')}</table>` : '<p class="small">No battles yet.</p>'}
       <h3>Trouble words</h3>${trouble.length ? `<table>${trouble.map(([w, r]) => `<tr><td><b>${esc(w)}</b></td><td class="small">${r.m.map(esc).join(', ')}</td><td style="text-align:right">${r.ok}/${r.a}</td></tr>`).join('')}</table>` : '<p class="small">Nothing missed yet.</p>'}
@@ -139,8 +139,8 @@ export function parentPanel() {
 let menuBar = null;
 export function showMenuBar(on) {
   if (!menuBar) {
-    menuBar = layer('menubar', `<span class="money" id="mbdr"></span><button data-p="team">Team</button><button data-p="bag">Bag</button><button data-p="journal">Journal</button><button data-p="grown">Grown-ups</button><button data-p="save">Save</button>`);
-    const acts = { team: partyPanel, bag: bagPanel, journal: journalPanel, grown: parentPanel, save: async () => { save(); toast('Game saved.'); } };
+    menuBar = layer('menubar', `<span class="money" id="mbdr"></span><button data-p="team">Team</button><button data-p="bag">Bag</button><button data-p="journal">Journal</button><button data-p="grown">Grown-ups</button><button data-p="save">Save</button><button data-p="players">Players</button>`);
+    const acts = { team: partyPanel, bag: bagPanel, journal: journalPanel, grown: parentPanel, save: async () => { save(); toast('Game saved.'); }, players: async () => { save(); location.reload(); } };
     menuBar.querySelectorAll('button').forEach(b => b.onclick = () => { b.blur(); if (!isBusy()) acts[b.dataset.p](); });
   }
   if (on) menuBar.querySelector('#mbdr').textContent = `${S.dr} dr · ${S.laurels.length} laurel${S.laurels.length === 1 ? '' : 's'}`;
@@ -181,6 +181,7 @@ export function shop(town, title) {
 
 // ---- spelling pattern lessons shown before trials
 export const LESSONS = {
+  vteam: { title: 'Vowel teams', lines: ['A vowel team is two letters that work together to make one sound.', 'ai and ay say "ay": rain, train, play, pay. Use ay at the end of a word.', 'ee and ea say "ee": tree, seed, beach, dream.', 'oa and ow can say "oh": boat, road, snow.', 'oo says "oo": moon. Sometimes it sounds short, like in book.', 'Tip: say the word slowly and listen for the long vowel sound.'] },
   homo: { title: 'Sound-alike words', lines: ['Sound-alikes (homophones) sound the same but are spelled differently and mean different things.', 'Listen to the clue sentence. It tells you which one you need.', 'their = belongs to them · there = a place · they\'re = they are', 'its = belongs to it · it\'s = it is', 'your = belongs to you · you\'re = you are', 'whose = belongs to who · who\'s = who is', 'Trick: if you can say "it is" or "they are" in its place, use the word with the apostrophe.'] },
   ie: { title: 'The ie / ei rule', lines: ['"I before E, except after C, or when it sounds like AY, as in neighbor and weigh."', 'I before E: believe, piece, field, chief, shield.', 'After C, it flips to EI: receive, ceiling, receipt, deceive.', 'Sounds like AY: eight, neighbor, weigh.', 'Rule breakers to memorize: weird, height, foreign, seize, ancient.'] },
 };
@@ -189,21 +190,68 @@ export function lesson(key) {
   return panel(l.title, { html: () => `<div class="scroll">${l.lines.map(x => `<p>${esc(x)}</p>`).join('')}</div><p class="small">Press Esc or Close when you are ready.</p>` }).then(() => {});
 }
 
-// ---- title screen and name entry (before the game world starts)
-export function titleScreen(hasSave) {
+// ---- title screen: "Who's playing?" Each player has their own game, grade level and save.
+const GAMES = {
+  olympus: { name: 'Spellbound: Legends of Olympus', e: '🏛️', blurb: 'Explore ancient Greece, catch mythical creatures, spell and type to win.' },
+  princess: { name: 'Princess Spell Quest', e: '👸', blurb: 'Tap letter tiles to help a princess and her forest friends. Kindergarten words.' },
+};
+const gradeLabel = p => p.game === 'princess' ? 'Kindergarten' : p.grade === 3 ? '3rd grade' : '6th grade';
+export function titleScreen() {
   return new Promise(res => {
-    const p = layer('panel title', `<div class="hero"><div class="logo">Spellbound</div><div class="sub">Legends of Olympus</div><p>The Titans have stolen the Words of Power. Spell them back!</p>
-      <div class="row center">${hasSave ? '<button id="cont">Continue</button>' : ''}<button id="new" class="${hasSave ? 'ghost' : ''}">New game</button></div>
-      <p class="small">Arrow keys or WASD to move · Space or Enter to talk · Menu buttons are at the bottom of the screen · Turn your sound on</p></div>`);
-    if (hasSave) p.querySelector('#cont').onclick = () => { p.remove(); res('continue'); };
-    let arm = false;
-    p.querySelector('#new').onclick = () => {
-      if (hasSave && !arm) { arm = true; const b = p.querySelector('#new'); b.textContent = 'Click again: this erases the saved game'; b.classList.add('danger'); return; }
-      p.innerHTML = `<div class="hero"><div class="sub">What is your name, hero?</div><input id="nm" maxlength="12" autocomplete="off" spellcheck="false"><div class="row center"><button id="go">Begin</button></div></div>`;
-      const nm = p.querySelector('#nm'); nm.focus();
-      const go = () => { const v = nm.value.trim(); if (!v) return; p.remove(); res({ name: v }); };
-      p.querySelector('#go').onclick = go; nm.onkeydown = e => { if (e.key === 'Enter') go(); };
+    const p = layer('panel title', '');
+    const list = () => profiles();
+    const home = () => {
+      const ps = list();
+      p.innerHTML = `<div class="hero wide"><div class="logo">Spellbound</div><div class="sub">Who's playing?</div>
+        <div class="players">${ps.map(x => { const t = lastPlayed(x.id); return `<button class="player" data-id="${x.id}"><span class="e">${GAMES[x.game].e}</span><b>${esc(x.name)}</b><span class="small">${GAMES[x.game].name.split(':')[0]} · ${gradeLabel(x)}</span><span class="small">${t ? 'Last played ' + new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'New player'}</span></button>`; }).join('')}
+          <button class="player add" id="add"><span class="e">＋</span><b>Add a player</b></button></div>
+        <div class="row center">${ps.length ? '<button class="ghost" id="manage">Manage players</button>' : ''}<a class="btn ghostlink" href="report.html" target="_blank" rel="noopener">Progress reports</a></div>
+        <p class="small">Turn your sound on. Every word is read aloud.</p></div>`;
+      p.querySelectorAll('.player[data-id]').forEach(b => b.onclick = () => play(b.dataset.id));
+      p.querySelector('#add').onclick = () => addForm();
+      if (p.querySelector('#manage')) p.querySelector('#manage').onclick = manage;
     };
+    const play = id => {
+      const pr = selectProfile(id);
+      if (pr.game === 'princess') { location.href = `princess/index.html?p=${encodeURIComponent(id)}`; return; }
+      p.remove(); res({ profile: pr, mode: hasSave() ? 'continue' : 'new' });
+    };
+    const addForm = () => {
+      let game = 'olympus', grade = 6, typed = '';
+      const draw = () => {
+        p.innerHTML = `<div class="hero wide"><div class="sub">New player</div>
+          <label class="field">Name<input id="nm" maxlength="12" autocomplete="off" spellcheck="false"></label>
+          <div class="gamepick">${Object.entries(GAMES).map(([k, g]) => `<button class="gp ${game === k ? 'on' : ''}" data-g="${k}"><span class="e">${g.e}</span><b>${g.name}</b><span class="small">${g.blurb}</span></button>`).join('')}</div>
+          ${game === 'olympus' ? `<div class="row center"><span>Spelling level:</span><button class="gr ${grade === 3 ? 'on' : ''}" data-gr="3">3rd grade</button><button class="gr ${grade === 6 ? 'on' : ''}" data-gr="6">6th grade</button></div>` : ''}
+          <div class="row center"><button id="save">Create player</button><button class="ghost" id="back">Back</button></div><p class="small" id="msg"></p></div>`;
+        const nm = p.querySelector('#nm'); nm.value = typed; nm.focus(); nm.oninput = () => { typed = nm.value; };
+        p.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { game = b.dataset.g; draw(); });
+        p.querySelectorAll('[data-gr]').forEach(b => b.onclick = () => { grade = +b.dataset.gr; draw(); });
+        p.querySelector('#back').onclick = home;
+        p.querySelector('#save').onclick = () => { const v = nm.value.trim(); if (!v) { p.querySelector('#msg').textContent = 'Type a name first.'; return; } addProfile(v, game, game === 'olympus' ? grade : 0); home(); };
+      };
+      draw();
+    };
+    const manage = () => {
+      const armed = {};
+      const draw = () => {
+        p.innerHTML = `<div class="hero wide"><div class="sub">Manage players</div>
+          ${list().map(x => `<div class="mon"><span class="e">${GAMES[x.game].e}</span><div class="mi"><b>${esc(x.name)}</b><span class="small">${GAMES[x.game].name} · ${gradeLabel(x)}</span></div>
+            ${x.game === 'olympus' ? `<button class="ghost" data-grade="${x.id}">Switch to ${x.grade === 3 ? '6th' : '3rd'} grade</button>` : ''}
+            <button class="ghost danger" data-del="${x.id}">${armed[x.id] ? 'Click again to delete' : 'Delete'}</button></div>`).join('')}
+          <p class="small">Deleting a player also erases their saved game. Changing the spelling level keeps their game and their word history.</p>
+          <div class="row center"><button id="back">Done</button></div></div>`;
+        p.querySelectorAll('[data-grade]').forEach(b => b.onclick = () => {
+          const id = b.dataset.grade, pr = list().find(x => x.id === id), g = pr.grade === 3 ? 6 : 3; updateProfile(id, { grade: g });
+          try { const k = saveKey(id), raw = localStorage.getItem(k); if (raw) { const d = JSON.parse(raw); d.grade = g; localStorage.setItem(k, JSON.stringify(d)); } } catch (e) {}
+          draw();
+        });
+        p.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const id = b.dataset.del; if (!armed[id]) { armed[id] = true; draw(); return; } removeProfile(id); draw(); });
+        p.querySelector('#back').onclick = home;
+      };
+      draw();
+    };
+    home();
   });
 }
 export { speak };

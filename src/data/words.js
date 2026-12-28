@@ -1,12 +1,17 @@
-// Spelling word bank. Each entry: [word, tier, pattern, clue sentence].
-// Tiers: 1 easy, 2 medium, 3 hard (all 6th grade), 4 6th-grade challenge, 5 stretch (7th-8th grade).
+// Spelling word banks, one per grade level. Each entry: [word, tier, pattern, clue sentence].
+// Grade 6 tiers: 1 easy, 2 medium, 3 hard (all 6th grade), 4 6th-grade challenge, 5 stretch (7th-8th grade).
+// Grade 3 tiers: 1 2nd-grade review, 2 3rd-grade core, 3 harder 3rd grade, 4 3rd-grade challenge, 5 stretch (4th grade).
+// A player's bank is chosen with setGrade(); WORDS, BY_WORD and LINES then point at that bank.
 export const PAT = {
+  short: 'Short vowels', silente: 'Silent e (magic e)', blend: 'Blends (st, fr, gr...)', dig: 'sh / ch / th / wh / ck',
+  rctl: 'ar / or / er / ir / ur', vteam: 'Vowel teams (ai, ee, oa...)', plural: 'Plurals (-s / -es)', compound: 'Compound words',
+  contr: 'Contractions', sight: 'Tricky sight words', igh: '-igh words',
   ie: 'ie / ei', silent: 'Silent letters', gh: 'gh and ph', dbl: 'Double letters', sfx: 'Adding -ed / -ing',
   schwa: 'Hidden vowels', homo: 'Sound-alikes', tion: '-tion / -sion', ous: '-ous endings', able: '-able / -ible',
   ance: '-ance / -ence / -ant / -ent', pre: 'Prefixes', ly: '-ly / -ful',
 };
 
-const RAW = [
+const RAW6 = [
   // ---- tier 1
   ['friend',1,'ie','My best friend lives across the river.'],['piece',1,'ie','She saved the last piece of pie for me.'],['believe',1,'ie','I believe the storm will pass by morning.'],['field',1,'ie','Sheep grazed in the olive field.'],['eight',1,'ie','A spider has eight legs.'],
   ['answer',1,'silent','Raise your hand if you know the answer.'],['island',1,'silent','The ship sailed toward a small island.'],['would',1,'silent','I would love to ride a pegasus.'],['could',1,'silent','The owl could see in the dark.'],['should',1,'silent','You should bring a cloak.'],['listen',1,'silent','Listen to the waves on the beach.'],
@@ -55,12 +60,59 @@ const RAW = [
   ['unnecessarily',5,'pre','He spoke unnecessarily loudly.'],['acquaintance',5,'ance','She is an old acquaintance of my father.'],['miscellaneous',5,'ous','The box held miscellaneous tools.'],['hypocrisy',5,'schwa','Saying one thing and doing another is hypocrisy.'],
 ];
 
-export const WORDS = RAW.map(([w, t, p, s]) => ({ w, t, p, s }));
-export const BY_WORD = Object.fromEntries(WORDS.map(x => [x.w.toLowerCase(), x]));
-
-// Short phrases and sentences for Ultimate moves (used from Sparta onward).
-export const LINES = [
+// ---------------------------------------------------------------- grade 3
+const RAW3 = [
+  // ---- tier 1: 2nd-grade review
+  ['jump',1,'blend','The goat can jump over the wall.'],['stop',1,'blend','Stop at the edge of the cliff.'],['frog',1,'blend','A frog sat by the pond.'],['nest',1,'blend','The owl has a nest in the tree.'],['sand',1,'blend','The beach is full of sand.'],['drum',1,'blend','Bang the drum to start the race.'],
+  ['fish',1,'dig','A fish swam in the sea.'],['duck',1,'dig','The duck swam across the lake.'],['shop',1,'dig','We went to the shop for bread.'],['bath',1,'dig','The dog needs a bath.'],
+  ['bell',1,'short','Ring the bell at the temple.'],['milk',1,'short','The goat gives milk.'],['sun',1,'short','The sun is hot today.'],['hill',1,'short','We climbed up the hill.'],['bed',1,'short','I sleep in my bed.'],
+  ['said',1,'sight','"Hello," said the owl.'],['was',1,'sight','The boat was very fast.'],['they',1,'sight','They walked to the market.'],['have',1,'sight','I have two sandals.'],['what',1,'sight','What is in the box?'],['some',1,'sight','Can I have some grapes?'],['come',1,'sight','Come and see the statue!'],['from',1,'sight','The ship came from far away.'],
+  // ---- tier 2: 3rd-grade core
+  ['cake',2,'silente','We ate honey cake at the party.'],['bike',2,'silente','I ride my bike to school.'],['home',2,'silente','It is time to go home.'],['cute',2,'silente','The baby goat is so cute.'],['stone',2,'silente','The temple is made of stone.'],['smile',2,'silente','Her smile was very big.'],['snake',2,'silente','A snake hid under a rock.'],['brave',2,'silente','The brave hero faced the monster.'],
+  ['rain',2,'vteam','The rain fell all night.'],['play',2,'vteam','Let us play a game.'],['tree',2,'vteam','An olive tree grew by the road.'],['boat',2,'vteam','The boat sailed to the island.'],['snow',2,'vteam','Snow covered the mountain.'],['moon',2,'vteam','The moon is full tonight.'],['seed',2,'vteam','Plant the seed in the dirt.'],['road',2,'vteam','The road goes to Athens.'],
+  ['ship',2,'dig','The ship has a big sail.'],['chin',2,'dig','He rubbed his chin and thought.'],['thank',2,'dig','Thank you for the gift.'],['whale',2,'dig','A whale swam past the boat.'],['shell',2,'dig','I found a shell on the beach.'],['lunch',2,'dig','We ate lunch under a tree.'],
+  ['farm',2,'rctl','The farm has goats and sheep.'],['horse',2,'rctl','The horse ran across the field.'],['bird',2,'rctl','A bird sang in the tree.'],['turn',2,'rctl','Turn left at the fountain.'],['star',2,'rctl','I saw a bright star.'],['corn',2,'rctl','The farmer grew corn.'],['shirt',2,'rctl','My shirt is blue.'],
+  ['boxes',2,'plural','We packed two boxes.'],['foxes',2,'plural','Three foxes ran into the woods.'],['dishes',2,'plural','Please wash the dishes.'],['wishes',2,'plural','She made three wishes.'],
+  ['to',2,'homo','We walked to the temple.'],['two',2,'homo','I have two goats.'],['too',2,'homo','The soup is too hot.'],['see',2,'homo','Can you see the ship?'],['sea',2,'homo','The sea is blue and deep.'],['eight',2,'homo','A spider has eight legs.'],['four',2,'homo','A horse has four legs.'],['one',2,'homo','I ate one fig.'],
+  // ---- tier 3: harder 3rd grade
+  ['train',3,'vteam','The train goes very fast.'],['beach',3,'vteam','We played on the beach.'],['dream',3,'vteam','I had a dream about a dragon.'],['coach',3,'vteam','The coach blew the whistle.'],['book',3,'vteam','I read a book about owls.'],['pay',3,'vteam','How much do I pay for the bread?'],
+  ['stopped',3,'sfx','The cart stopped at the gate.'],['hopping',3,'sfx','The frog was hopping on the rocks.'],['smiling',3,'sfx','The goddess was smiling at us.'],['jumped',3,'sfx','The cat jumped onto the wall.'],['playing',3,'sfx','We are playing in the park.'],['baked',3,'sfx','Mom baked bread today.'],
+  ['sunset',3,'compound','The sunset was orange and pink.'],['rainbow',3,'compound','A rainbow came out after the rain.'],['starfish',3,'compound','A starfish lay on the sand.'],['sailboat',3,'compound','The sailboat crossed the bay.'],['bedroom',3,'compound','My bedroom is upstairs.'],['football',3,'compound','We played football after school.'],
+  ["can't",3,'contr',"I can't find my sandal."],["don't",3,'contr',"Don't touch the hot pot!"],["didn't",3,'contr',"The owl didn't make a sound."],["I'm",3,'contr',"I'm ready for the trial."],["it's",3,'homo',"It's a sunny day."],['its',3,'homo','The bird flapped its wings.'],
+  ['their',3,'homo','The kids grabbed their bags.'],['there',3,'homo','Put the map over there.'],['hear',3,'homo','Can you hear the waves?'],['here',3,'homo','Come over here!'],['by',3,'homo','The cat sat by the door.'],['buy',3,'homo','I want to buy a scroll.'],['ate',3,'homo','We ate grapes at lunch.'],['won',3,'homo','Our team won the race.'],
+  ['night',3,'igh','Owls hunt at night.'],['light',3,'igh','The lamp gave off a soft light.'],['right',3,'igh','Turn right at the tree.'],['bright',3,'igh','The sun is very bright.'],['high',3,'igh','The eagle flew high in the sky.'],
+  ['friend',3,'sight','My friend came to play.'],['because',3,'sight','I stayed in because it was raining.'],['people',3,'sight','Many people came to the games.'],['would',3,'sight','I would like a pegasus.'],['could',3,'sight','The owl could see in the dark.'],['again',3,'sight','Can we play again?'],['every',3,'sight','I feed the goat every day.'],['many',3,'sight','How many shells did you find?'],
+  // ---- tier 4: 3rd-grade challenge
+  ['enough',4,'gh','Do we have enough food?'],['laugh',4,'gh','The joke made me laugh.'],['caught',4,'gh','I caught a fish!'],['thought',4,'gh','I thought it would rain.'],['through',4,'gh','We walked through the forest.'],
+  ['knight',4,'silent','The knight had a shiny helmet.'],['write',4,'silent','Write your name on the paper.'],['wrong',4,'silent','That is the wrong way.'],['knee',4,'silent','I scraped my knee.'],['island',4,'silent','We sailed to an island.'],
+  ['beautiful',4,'sight','The temple was beautiful.'],['different',4,'sight','Each shell is different.'],['favorite',4,'sight','Figs are my favorite fruit.'],['surprise',4,'sight','The party was a surprise.'],['question',4,'sight','Raise your hand to ask a question.'],['answer',4,'silent','I know the answer!'],
+  ['puppies',4,'plural','The puppies played in the grass.'],['berries',4,'plural','We picked berries in the woods.'],['leaves',4,'plural','The leaves fell from the tree.'],
+  // ---- tier 5: stretch (4th grade)
+  ['ocean',5,'sight','The ocean is very deep.'],['minute',5,'sight','Wait one minute, please.'],['special',5,'sight','Today is a special day.'],['built',5,'sight','The Greeks built many temples.'],['guess',5,'silent','Can you guess my secret?'],['touch',5,'sight','Please do not touch the statue.'],
+  ['straight',5,'igh','Walk straight down the road.'],['group',5,'sight','Our group went on a trip.'],['heard',5,'rctl','I heard a strange noise.'],['early',5,'rctl','We woke up early.'],['weather',5,'homo','The weather was sunny.'],['library',5,'sight','I got a book at the library.'],
+];
+const LINES6 = [
   ['the owl of Athens', 1], ['a field of olive trees', 1], ['their shields were bright', 1], ['we caught a satyr', 1],
   ['I believe you will receive a prize.', 2], ['The weather was different on Wednesday.', 2], ['Our neighbor found an ancient map.', 2],
   ['It is necessary to pay attention.', 3], ['A fierce wind blew through the ancient temple.', 3], ['The mischievous satyr caused an explosion.', 3],
-].map(([s, t]) => ({ s, t }));
+];
+const LINES3 = [
+  ['the owl can see', 1], ['a boat on the sea', 1], ['we ate cake', 1], ['the brave knight', 2], ['I can see two stars.', 2], ['The rain fell on the road.', 2],
+  ['Their ship sailed at night.', 3], ['We caught a fish at the beach.', 3],
+];
+
+const mk = raw => raw.map(([w, t, p, s]) => ({ w, t, p, s }));
+export const BANKS = {
+  6: { label: '6th grade', words: mk(RAW6), lines: LINES6.map(([s, t]) => ({ s, t })), focus: {} },
+  // Trials swap in a pattern that fits the grade: Athena's ie/ei hall teaches vowel teams for 3rd grade.
+  3: { label: '3rd grade', words: mk(RAW3), lines: LINES3.map(([s, t]) => ({ s, t })), focus: { ie: 'vteam' } },
+};
+export const GRADES = [3, 6];
+export let GRADE = 6, WORDS = BANKS[6].words, LINES = BANKS[6].lines, BY_WORD = {};
+export function setGrade(g) {
+  GRADE = BANKS[g] ? g : 6; WORDS = BANKS[GRADE].words; LINES = BANKS[GRADE].lines;
+  BY_WORD = Object.fromEntries(WORDS.map(x => [x.w.toLowerCase(), x]));
+}
+// The spelling pattern a trial hall uses for this grade (e.g. Athena's 'ie' becomes 'vteam' in 3rd grade).
+export const focusFor = f => (f && BANKS[GRADE].focus[f]) || f;
+setGrade(6);

@@ -8,6 +8,10 @@ Open `index.html` through any web server, or the GitHub Pages link once Pages is
 
 Controls: arrow keys or WASD to walk, Space or Enter to talk, Esc for the menu. Sound on: every word is read aloud.
 
+## Players
+
+The start screen asks "Who's playing?". Each player has their own save, a game (Spellbound or Princess Spell Quest) and, for Spellbound, a spelling level (3rd or 6th grade). Saves from before profiles existed become the first player automatically. `report.html` has a player switcher.
+
 ## What's in this version
 
 **Shops and progress report (new):** every town's market sells more (Nectar, Owl's Eye hints, Phoenix Feathers, Runner's Sandals, Pan's Pipes, Golden Scrolls, Muse's Quill, Honey Cakes) plus collectible souvenirs with history facts. Drachmas come from spelling correctly, with a bonus for perfect battles. `report.html` is a printable progress report for parents: accuracy and typing speed by day, week-over-week changes, weakest spelling patterns, trouble words and mastered words.
@@ -27,7 +31,8 @@ Controls: arrow keys or WASD to walk, Space or Enter to talk, Esc for the menu. 
 
 - `index.html` – page and styles
 - `lib/phaser.min.js` – Phaser 3.90 game engine (MIT license)
-- `src/main.js` – title screen and game start
+- `src/main.js` – start screen and game start
+- `princess/index.html` – Princess Spell Quest (kindergarten), one self-contained page
 - `src/data/` – words, creatures and maps (edit these to add content)
 - `src/engine/` – save state, spelling engine, speech
 - `src/ui/` – dialog, menus and the battle screen (HTML over the game canvas)

@@ -1,5 +1,5 @@
 // Parent progress report. Reads the save from this browser, or from a pasted save code.
-import { WORDS, PAT } from './data/words.js';
+import { WORDS, PAT, setGrade, BANKS } from './data/words.js';
 import { SPECIES } from './data/creatures.js';
 import { SOUVENIRS } from './data/items.js';
 
@@ -12,7 +12,17 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 const short = k => `${MONTHS.at(+k.slice(5, 7) - 1)} ${+k.slice(8)}`;
 
 function decode(code) { return JSON.parse(decodeURIComponent(escape(atob(code.trim())))); }
-function fromBrowser() { try { const raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; } }
+// Spellbound players saved in this browser (Princess Spell Quest has its own Grown-ups' corner).
+function players() {
+  let list = []; try { list = JSON.parse(localStorage.getItem('spellbound-profiles') || '[]').filter(p => p.game === 'olympus'); } catch (e) {}
+  return list.map(p => { try { const raw = localStorage.getItem(`${KEY}:${p.id}`); return raw ? { ...p, save: JSON.parse(raw) } : null; } catch (e) { return null; } }).filter(Boolean);
+}
+let current = null;
+function fromBrowser() {
+  const ps = players(), want = new URLSearchParams(location.search).get('p');
+  if (ps.length) { const p = ps.find(p => p.id === want) || ps[0]; current = p.id; return p.save; }
+  try { const raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; } catch (e) { return null; }
+}
 
 // Sum the daily records for the n days ending `end` days ago (0 = today).
 function windowStats(days, n, end) {
@@ -52,6 +62,7 @@ function lineChart(el, rows, { max, fmt, color }) {
 }
 
 function render(S) {
+  setGrade(S.grade || 6);
   const st = S.st || {}, days = st.days || {}, words = S.words || {};
   // Older saves only kept typing speed by day; use it where the daily record is missing.
   for (const l of st.log || []) if (!days[l.d]) days[l.d] = { a: l.n, ok: 0, near: 0, miss: 0, hint: 0, ch: 0, ms: 0, min: 0, speedOnly: l.c / l.n };
@@ -70,15 +81,19 @@ function render(S) {
   const focus = patRows.filter(p => p.a >= 5 && p.acc < 0.85).slice(0, 2);
   const trouble = entries.filter(([, r]) => (r.x || 0) + (r.n || 0) > 0).map(([w, r]) => ({ w, r, score: (r.x || 0) + (r.n || 0) * 0.5 - r.ok * 0.3 })).sort((a, b) => b.score - a.score).slice(0, 15);
   const tiers = [1, 2, 3, 4, 5].map(t => { const all = WORDS.filter(x => x.t === t); return { t, all: all.length, seen: all.filter(x => words[x.w]?.a).length, solid: all.filter(x => words[x.w]?.b >= 3).length }; });
-  const tierName = { 1: 'Tier 1 (easier 6th grade)', 2: 'Tier 2 (6th grade)', 3: 'Tier 3 (harder 6th grade)', 4: 'Tier 4 (6th-grade challenge)', 5: 'Tier 5 (7th–8th grade stretch)' };
+  const tierName = (S.grade || 6) === 3
+    ? { 1: 'Level 1 (2nd-grade review)', 2: 'Level 2 (3rd grade)', 3: 'Level 3 (harder 3rd grade)', 4: 'Level 4 (3rd-grade challenge)', 5: 'Level 5 (4th-grade stretch)' }
+    : { 1: 'Level 1 (easier 6th grade)', 2: 'Level 2 (6th grade)', 3: 'Level 3 (harder 6th grade)', 4: 'Level 4 (6th-grade challenge)', 5: 'Level 5 (7th–8th grade stretch)' };
+  const ps = players();
 
   const lead = wk.a
     ? `This week ${esc(S.name)} spelled ${wk.a} words and got ${accNow}% right on the first try${spNow ? `, typing about ${spNow.toFixed(1)} letters per second` : ''}. ${focus.length ? `The best thing to practice next is ${focus.map(f => PAT[f.k].toLowerCase()).join(' and ')}.` : 'No spelling pattern stands out as a weak spot right now.'}`
     : `${esc(S.name)} hasn't played in the last 7 days.`;
 
   app.innerHTML = `
+    ${ps.length > 1 ? `<div class="bar noprint" style="margin:0 0 14px"><span class="note">Player:</span>${ps.map(p => `<button class="${p.id === current ? 'primary' : ''}" data-player="${p.id}">${esc(p.name)}</button>`).join('')}</div>` : ''}
     <h1>${esc(S.name)}'s progress report</h1>
-    <p class="sub">Spellbound: Legends of Olympus · as of ${new Date().toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}${S.started ? ` · playing since ${short(S.started)}` : ''}</p>
+    <p class="sub">Spellbound: Legends of Olympus · ${BANKS[S.grade || 6].label} words · as of ${new Date().toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}${S.started ? ` · playing since ${short(S.started)}` : ''}</p>
     <p class="lead">${lead}</p>
     <div class="kpis">
       <div class="kpi"><b>${accNow ?? '–'}${accNow != null ? '%' : ''}</b>right on first try, last 7 days ${delta(accNow, accPrev, ' points')}</div>
@@ -128,13 +143,14 @@ function render(S) {
   lineChart(document.getElementById('acc'), accRows, { max: 100, fmt: v => `${Math.round(v)}%`, color: '#6b3fb0' });
   lineChart(document.getElementById('spd'), spdRows, { fmt: v => v.toFixed(1), color: '#1f8a5b' });
   document.getElementById('print').onclick = () => window.print();
+  document.querySelectorAll('[data-player]').forEach(b => b.onclick = () => { const p = ps.find(x => x.id === b.dataset.player); current = p.id; history.replaceState(null, '', `?p=${p.id}`); render(p.save); window.scrollTo(0, 0); });
   document.getElementById('other').onclick = () => { document.getElementById('paste').hidden = false; document.getElementById('code').focus(); };
   bindPaste();
 }
 
 function bindPaste() {
   const btn = document.getElementById('load'); if (!btn) return;
-  btn.onclick = () => { try { render(decode(document.getElementById('code').value)); } catch (e) { document.getElementById('err').textContent = 'That code did not work. Make sure you copied all of it.'; } };
+  btn.onclick = () => { try { current = null; render(decode(document.getElementById('code').value)); } catch (e) { document.getElementById('err').textContent = 'That code did not work. Make sure you copied all of it.'; } };
 }
 
 const saved = fromBrowser();

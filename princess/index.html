@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Princess Spell Quest</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Andika:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gentle storybook adventure for a kindergartner: bright, kind, never scary
+   IDEA: an enchanted storybook — each land is a painted page, the battle panel is a toy box of letter blocks
+   PICTURE: layered forest scenery (meadow, mushrooms, lake, woods, castle) with the princess, her friend and the foe
+   COLOUR and TYPE: deep berry housing, petal pink, leaf green, sunshine gold; Fredoka titles, Andika (made for early readers) on letter tiles
+   LAYOUT: one centred column, max 760px; scene on top, big tappable tiles below; everything 56px+ for small fingers */
+:root{color-scheme:dark;--bg:#2a1236;--case:#3b1a4d;--case2:#4d2463;--ink:#fff6fb;--dim:#e2c6e8;--pink:#ff8fc8;--leaf:#5ee08a;--gold:#ffd84d;--line:#6b3a82;--coral:#ff6f61}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:radial-gradient(ellipse at top,#4d1f63,var(--bg) 60%);color:var(--ink);font:18px/1.5 Andika,system-ui,sans-serif;min-height:100vh;overflow-x:clip}
+h1,h2,h3,.f{font-family:Fredoka,system-ui,sans-serif;line-height:1.1;margin:0}
+button{font:700 18px Fredoka,sans-serif;min-height:48px;border-radius:16px;border:0;cursor:pointer;color:#2a1236;background:var(--leaf);padding:10px 18px;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+button.ghost{background:transparent;color:var(--ink);border:2px solid var(--line)}
+button:disabled{opacity:.45;cursor:not-allowed}
+input[type=text]{font:700 22px Andika,sans-serif;width:100%;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:#1d0b27;color:var(--ink)}
+.wrap{max-width:760px;margin:0 auto;padding:16px max(3vw,10px) 40px}
+.case{background:var(--case);border-radius:28px;padding:14px;box-shadow:0 18px 40px #0008,inset 0 2px 0 #ffffff14}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:2px 6px 12px;flex-wrap:wrap}
+.top h1{font-size:26px;color:var(--gold)}
+.small{font-size:15px;color:var(--dim)}
+.arena{position:relative;aspect-ratio:16/10;border-radius:20px;overflow:hidden;background:#000}
+.arena>svg{position:absolute;inset:0;width:100%;height:100%}
+.plat{position:absolute;width:34%;height:9%;border-radius:50%;background:#0004}
+.spr{position:absolute;font-size:clamp(54px,13vw,92px);line-height:1;filter:drop-shadow(0 6px 4px #0006)}
+.foeS{right:12%;top:14%}.foeP{right:8%;top:36%}
+.meS{left:16%;bottom:10%}.meP{left:6%;bottom:6%}
+.prin{position:absolute;left:4%;bottom:12%;font-size:clamp(38px,9vw,62px);line-height:1;filter:drop-shadow(0 4px 3px #0006)}
+.knight{filter:drop-shadow(0 6px 4px #0006) grayscale(1) brightness(.55) sepia(1) hue-rotate(220deg) saturate(3)}
+.k2{filter:drop-shadow(0 6px 4px #0006) grayscale(1) brightness(.6) sepia(1) hue-rotate(320deg) saturate(3)}
+.k3{filter:drop-shadow(0 6px 4px #0006) grayscale(1) brightness(.5) sepia(1) hue-rotate(80deg) saturate(2)}
+.card{position:absolute;background:#fffffff2;color:#3b1a4d;border-radius:14px;padding:7px 11px;width:min(46%,240px);box-shadow:0 4px 0 #0003}
+.card b{font-family:Fredoka;font-size:clamp(13px,3.2vw,18px);display:inline-block;max-width:72%;line-height:1.15}
+.card .lv{float:right;font:600 13px Fredoka}
+.foeC{left:3%;top:5%}.meC{right:3%;bottom:5%}
+.bar{height:12px;border-radius:6px;background:#eadcf0;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;width:100%;background:#3cc777;transition:width .5s}
+.bar i.low{background:#f2a33a}.bar i.crit{background:var(--coral)}
+.xp{height:6px}.xp i{background:var(--pink)}
+.shake{animation:sh .4s}.lunge{animation:lg .35s}.foeS.lunge{animation:lg2 .35s}
+@keyframes sh{20%,60%{translate:-8px 0}40%,80%{translate:8px 0}}
+@keyframes lg{50%{translate:30px -20px}}@keyframes lg2{50%{translate:-30px 20px}}
+.num{position:absolute;font:700 30px Fredoka;color:#fff;-webkit-text-stroke:1.5px #5a1240;animation:up 1s forwards;pointer-events:none}
+.num.g{color:var(--gold)}
+@keyframes up{to{translate:0 -50px;opacity:0}}
+.panel{background:var(--case2);border-radius:20px;margin-top:12px;padding:14px;min-height:200px}
+.msg{font-size:19px;min-height:2.4em;margin-bottom:10px}
+.moves{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.mv{display:flex;flex-direction:column;align-items:center;gap:2px;padding:12px 8px;border-radius:20px;background:#fff;color:#3b1a4d;min-height:110px}
+.mv .ic{font-size:40px;line-height:1}.mv b{font-size:19px}.mv span{font:400 14px Andika;color:#6b4a7a}
+.mv.t1{box-shadow:inset 0 -6px 0 #ffd84d}.mv.t2{box-shadow:inset 0 -6px 0 #ff8fc8}.mv.t3{box-shadow:inset 0 -6px 0 #7fd0ff}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px}
+.hint{display:flex;align-items:center;gap:14px;margin-bottom:10px}
+.pic{font-size:64px;line-height:1;background:#fff;border-radius:18px;padding:6px 10px}
+.slots{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0 14px}
+.slot{width:clamp(52px,13vw,68px);height:clamp(60px,15vw,78px);border-radius:14px;border:3px dashed #ffffff70;display:grid;place-items:center;font:700 clamp(34px,9vw,46px) Andika;color:var(--ink);background:#1d0b27;padding:0}
+.slot.f{border-style:solid;border-color:var(--gold);background:#fff;color:#3b1a4d}
+.slot.guide{color:#ffffff40}
+.slot.ok{background:#c8f7d8;border-color:#3cc777}.slot.bad{background:#ffe0dc;border-color:var(--coral)}
+.tiles{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.tile{width:clamp(56px,14vw,72px);height:clamp(56px,14vw,72px);border-radius:16px;font:700 clamp(32px,8vw,42px) Andika;background:#fff;color:#3b1a4d;box-shadow:inset 0 -6px 0 #d9b8e6;padding:0}
+.tile.used{visibility:hidden}
+.word{font:700 clamp(40px,10vw,56px) Andika;letter-spacing:.12em;text-align:center;margin:4px 0}
+.word .bad{color:var(--gold);text-decoration:underline 4px var(--coral);text-underline-offset:8px}
+.spk{display:inline-flex;align-items:center;gap:8px}
+.regions{display:grid;gap:12px}
+.reg{position:relative;border-radius:20px;overflow:hidden;min-height:136px;display:flex;align-items:flex-end}
+.reg>svg{position:absolute;inset:0;width:100%;height:100%}
+.reg .in{position:relative;width:100%;background:linear-gradient(transparent,#2a1236e6 45%);padding:30px 14px 12px;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.reg h3{font-size:23px}.reg.lock{filter:grayscale(1) brightness(.6)}
+.dots{display:flex;gap:5px;margin-top:4px}.dots i{width:14px;height:14px;border-radius:50%;background:#ffffff40}.dots i.on{background:var(--leaf)}.dots i.b{border-radius:3px}.dots i.b.on{background:var(--gold)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.pick{background:#fff;color:#3b1a4d;border-radius:20px;padding:14px;text-align:center;border:4px solid transparent;display:flex;flex-direction:column;align-items:center;gap:6px;font:400 15px Andika}
+.pick.on{border-color:var(--gold)}.pick .e{font-size:60px;line-height:1}
+.tones{display:flex;gap:8px;flex-wrap:wrap}.tones button{font-size:40px;background:#fff;padding:4px 8px;border:4px solid transparent}.tones button.on{border-color:var(--gold)}
+.hero{text-align:center;padding:28px 10px}
+.hero .e{font-size:80px;letter-spacing:8px}
+.hero h1{font-size:clamp(34px,8vw,52px);color:var(--gold);margin:8px 0}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.st{background:#1d0b27;border-radius:14px;padding:12px;font-size:15px}.st b{display:block;font:700 26px Fredoka;color:var(--leaf)}
+table{width:100%;border-collapse:collapse;font-size:16px}td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--dim);font-weight:400}
+.codex{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.cx{background:#fff;color:#3b1a4d;border-radius:18px;padding:12px;font:400 15px Andika;display:flex;flex-direction:column;gap:6px;text-align:left}
+.cx .e{font-size:46px;line-height:1}.cx.no{background:#ffffff18;color:var(--dim)}
+h2{font-size:24px;margin:6px 0 12px}
+@media(max-width:600px){.moves{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.mv{min-height:96px;padding:8px 4px}.mv span{display:none}.grid3{grid-template-columns:1fr}.pick{flex-direction:row;text-align:left}.pick .e{font-size:44px}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:5px 8px}}
+@media(prefers-reduced-motion:reduce){.shake,.lunge,.num{animation:none}}
+</style></head><body>
+<div class="wrap"><div class="case" id="app"><div class="hero"><h1>Princess Spell Quest</h1><p class="small">Loading…</p></div></div>
+<p class="small" style="text-align:center;margin-top:14px"><a href="../index.html" style="color:inherit">← Back to all players</a></p></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const PAT={two:'Two-letter words',sight:'Sight words',a:'Short a (cat)',e:'Short e (bed)',i:'Short i (pig)',o:'Short o (dog)',u:'Short u (sun)',blend:'Blends (frog, star)',dig:'sh / ch / th / ck',long:'Long vowels (tree, moon)'};
+/* word, level, pattern, sentence, picture */
+const W=[
+['up',1,'two','The bird flew up.'],['go',1,'two','Let us go to the park.'],['me',1,'two','Can you see me?'],['is',1,'two','The sky is blue.'],['it',1,'two','Pick it up.'],['in',1,'two','The cat is in the box.'],['at',1,'two','Look at the moon.'],['an',1,'two','I ate an apple.'],['my',1,'two','This is my hat.'],['we',1,'two','We like to play.'],['no',1,'two','No, thank you.'],['on',1,'two','The hat is on my head.'],['to',1,'two','We walk to school.'],['he',1,'two','He can run fast.'],['am',1,'two','I am happy.'],['so',1,'two','You are so kind.'],
+['cat',2,'a','The cat is soft.','🐱'],['hat',2,'a','I wear a hat.','👒'],['bat',2,'a','The bat can fly.','🦇'],['map',2,'a','We read the map.','🗺️'],['van',2,'a','The van is big.','🚐'],['jam',2,'a','I like jam on toast.'],['ran',2,'a','The dog ran home.'],['dad',2,'a','My dad is tall.'],
+['bed',2,'e','I sleep in my bed.','🛏️'],['hen',2,'e','The hen has eggs.','🐔'],['web',2,'e','The spider made a web.','🕸️'],['red',2,'e','The apple is red.','🍎'],['pen',2,'e','I write with a pen.','🖊️'],['ten',2,'e','I have ten toes.','🔟'],['wet',2,'e','The grass is wet.'],
+['pig',2,'i','The pig rolls in mud.','🐷'],['big',2,'i','The bear is big.'],['six',2,'i','I am six years old.'],['sit',2,'i','Sit on the rug.'],['zip',2,'i','Zip up your coat.'],['lip',2,'i','I bit my lip.','👄'],
+['dog',2,'o','The dog wags its tail.','🐶'],['fox',2,'o','The fox is orange.','🦊'],['box',2,'o','The toy is in the box.','📦'],['hop',2,'o','Bunnies hop.','🐇'],['hot',2,'o','The sun is hot.','🔥'],['mom',2,'o','I love my mom.'],['top',2,'o','Spin the top.'],
+['sun',2,'u','The sun is bright.','☀️'],['bug',2,'u','A bug is on the leaf.','🐛'],['cup',2,'u','Drink from the cup.','🥤'],['bus',2,'u','We ride the bus.','🚌'],['mud',2,'u','The boots have mud on them.'],['run',2,'u','I can run fast.','🏃'],['fun',2,'u','The party is fun.'],
+['the',2,'sight','The frog jumps.'],['and',2,'sight','I like cats and dogs.'],['see',2,'sight','I see a bird.','👀'],['can',2,'sight','I can swim.'],['you',2,'sight','I like you.'],['yes',2,'sight','Yes, please.'],['not',2,'sight','It is not cold.'],['get',2,'sight','Go get the ball.'],['big',2,'sight','The tree is big.'],['did',2,'sight','I did it!'],
+['frog',3,'blend','The frog can jump.','🐸'],['crab',3,'blend','The crab walks sideways.','🦀'],['star',3,'blend','I see a star.','⭐'],['flag',3,'blend','The flag waves.','🚩'],['drum',3,'blend','Bang the drum.','🥁'],['sled',3,'blend','We ride the sled.','🛷'],['jump',3,'blend','Jump up high!'],['swim',3,'blend','Fish swim in the pond.','🏊'],['hand',3,'blend','Raise your hand.','✋'],['nest',3,'blend','The bird sits in the nest.'],['milk',3,'blend','I drink milk.','🥛'],
+['fish',3,'dig','The fish is gold.','🐟'],['ship',3,'dig','The ship sails away.','🚢'],['duck',3,'dig','The duck says quack.','🦆'],['shop',3,'dig','We go to the shop.'],['chin',3,'dig','I rub my chin.'],['moth',3,'dig','A moth flies to the light.'],['sock',3,'dig','I lost my sock.','🧦'],['bath',3,'dig','I take a bath.','🛁'],
+['tree',3,'long','The tree is tall.','🌳'],['moon',3,'long','The moon is round.','🌙'],['bee',3,'long','The bee makes honey.','🐝'],['feet',3,'long','I have two feet.','🦶'],['boat',3,'long','The boat floats.','⛵'],['rain',3,'long','Rain makes puddles.','🌧️'],
+['like',3,'sight','I like to read.'],['look',3,'sight','Look at the bird!'],['play',3,'sight','Let us play.'],['said',3,'sight','She said hello.'],['here',3,'sight','Come here, please.'],['come',3,'sight','Come and see.'],['with',3,'sight','Play with me.'],['what',3,'sight','What is that?']
+].map(([w,d,p,s,e])=>({w,d,p,s,e:e||''}));
+const uniq={};const WL=W.filter(x=>{const k=x.w+x.d;if(uniq[k])return false;uniq[k]=1;return true});
+const C={
+bunny:{e:'🐰',n:['Bramble','Moonbeam Bramble','Starlight Bramble'],k:'Bunny',m:'A brave little bunny with very good ears.'},
+fawn:{e:'🦌',n:['Fern','Glimmer Fern','Crystal Fern'],k:'Fawn',m:'A gentle fawn whose hooves make flowers grow.'},
+hog:{e:'🦔',n:['Pip','Sparkle Pip','Rainbow Pip'],k:'Hedgehog',m:'A tiny hedgehog with a big, brave heart.'},
+bluebird:{e:'🐦',n:['Bluebell'],k:'Bluebird',m:'Sings a wake-up song every morning.'},
+squirrel:{e:'🐿️',n:['Nutmeg'],k:'Squirrel',m:'Knows where every acorn is hidden.'},
+mouse:{e:'🐭',n:['Pepper'],k:'Mouse',m:'Small, quick and very good at hiding.'},
+butterfly:{e:'🦋',n:['Flutter'],k:'Butterfly',m:'Her wings shimmer like a rainbow.'},
+turtle:{e:'🐢',n:['Shelly'],k:'Turtle',m:'Slow and steady and very wise.'},
+swan:{e:'🦢',n:['Snowdrop'],k:'Swan',m:'Glides across Sparkle Lake.'},
+owl:{e:'🦉',n:['Hoot'],k:'Owl',m:'Stays up all night watching the stars.'},
+fox:{e:'🦊',n:['Ember'],k:'Fox',m:'A clever fox with a fluffy tail.'},
+badger:{e:'🦡',n:['Bumble'],k:'Badger',m:'Digs tunnels under the whole forest.'},
+unicorn:{e:'🦄',n:['Opal'],k:'Unicorn',m:'The magical unicorn who was trapped in the castle.'}};
+const F={
+gloop:{e:'👾',n:'Gloop the Slime'},nightbat:{e:'🦇',n:'Night Bat'},webby:{e:'🕷️',n:'Webby Spider'},goblin:{e:'👺',n:'Grumble Goblin',g:1},
+snail:{e:'🐌',n:'Sludge Snail'},boar:{e:'🐗',n:'Bully Boar'},rat:{e:'🐀',n:'Rascal Rat'},ogre:{e:'👹',n:'Ogre Bogg',g:1},
+croc:{e:'🐊',n:'Snappy Croc'},snake:{e:'🐍',n:'Hissy Snake'},crabby:{e:'🦀',n:'Crabby Claws'},octo:{e:'🐙',n:'Muddy Octo',g:1},
+wolf:{e:'🐺',n:'Howl Wolf'},ghost:{e:'👻',n:'Boo Ghost'},witch:{e:'🧙',n:'Bramble Witch'},gloom:{e:'🐲',n:'Gloom Dragon',g:1},
+sirg:{e:'🤺',n:'Sir Grumble',c:'knight'},sirs:{e:'🤺',n:'Sir Sulk',c:'k2'},sirt:{e:'🤺',n:'Sir Thorn',c:'k3'},shadow:{e:'🤺',n:'The Shadow Knight',g:1,c:'knight'}};
+const R=[
+{id:'meadow',n:'Bluebell Meadow',sub:'Flowers, butterflies and a sneaky goblin',q:[1],p:[1,2],u:[2],lv:1,foes:['gloop','nightbat','webby'],boss:'goblin',free:['bluebird','butterfly'],arm:{q:.4,p:1,u:1.2},tip:'The goblin is tough. Try a Flower Blast!'},
+{id:'mushroom',n:'Mushroom Hollow',sub:'Giant mushrooms and muddy paths',q:[1],p:[2],u:[2],lv:2,foes:['snail','boar','rat'],boss:'ogre',free:['mouse','squirrel'],arm:{q:.4,p:1,u:1.2},tip:'Ogre Bogg is big. Flower Blasts work best!'},
+{id:'lake',n:'Sparkle Lake',sub:'Lily pads, reeds and a muddy monster',q:[1,2],p:[2],u:[2,3],lv:3,foes:['croc','snake','crabby'],boss:'octo',free:['turtle','swan'],arm:{q:.3,p:1,u:1.2},tip:'Muddy Octo hides in the water. Use your strongest magic!'},
+{id:'woods',n:'Whispering Woods',sub:'Tall dark trees and spooky sounds',q:[2],p:[2,3],u:[3],lv:4,foes:['wolf','ghost','witch'],boss:'gloom',free:['owl','fox'],arm:{q:.3,p:.8,u:1.2},tip:'The Gloom Dragon loves Rainbow magic. Try it!'},
+{id:'castle',n:'Thornwood Castle',sub:'Where the evil knights live',q:[2],p:[3],u:[3],lv:5,foes:['sirg','sirs','sirt'],boss:'shadow',free:['badger','unicorn'],arm:{q:.2,p:.7,u:1.3},tip:'Only Rainbow magic can beat the Shadow Knight!'}];
+const TM={q:1,p:1.8,u:3},DECOY={q:1,p:2,u:3},ULT_LV=4,INT=[0,2,4,8,16,40];
+const MV=[['✨','Sparkle','short word'],['🌸','Flower Blast','bigger word'],['🌈','Rainbow','hardest word']];
+
+/* ---------- scenery ---------- */
+function scene(id){
+  const v='<svg viewBox="0 0 400 250" preserveAspectRatio="xMidYMax slice" aria-hidden="true">';
+  const g=(a,b)=>`<defs><linearGradient id="sk${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><rect width="400" height="250" fill="url(#sk${id})"/>`;
+  const flowers=(n,y,cols)=>{let s='';for(let i=0;i<n;i++){const x=(i*53+17)%400,yy=y+((i*29)%30);s+=`<circle cx="${x}" cy="${yy}" r="5" fill="${cols[i%cols.length]}"/><circle cx="${x}" cy="${yy}" r="2" fill="#fff6a8"/>`}return s};
+  if(id==='meadow')return v+g('#a8e6ff','#e9f9ff')+'<circle cx="330" cy="55" r="28" fill="#fff3a1"/><ellipse cx="70" cy="50" rx="40" ry="13" fill="#fff"/><ellipse cx="210" cy="38" rx="32" ry="10" fill="#fff"/><path d="M0 170q100-60 200-10t200-20v110H0z" fill="#8fd77a"/><path d="M0 200q120-40 240-5t160-5v60H0z" fill="#6cc463"/>'+flowers(14,195,['#7aa7ff','#ff8fc8','#ffd84d'])+'</svg>';
+  if(id==='mushroom'){let m='';[[50,150,40,'#e8504f'],[150,165,28,'#f2a33a'],[300,140,50,'#e8504f'],[370,170,24,'#b56cd8']].forEach(([x,y,r,c])=>{m+=`<rect x="${x-r*.3}" y="${y}" width="${r*.6}" height="${210-y}" rx="6" fill="#f5e6cf"/><path d="M${x-r} ${y+4}q${r} ${-r*1.3} ${r*2} 0z" fill="${c}"/><circle cx="${x-r*.4}" cy="${y-r*.3}" r="${r*.14}" fill="#fff"/><circle cx="${x+r*.35}" cy="${y-r*.4}" r="${r*.12}" fill="#fff"/>`});
+    return v+g('#c6b3ff','#ffd6e8')+'<path d="M0 160q100-30 200 0t200-10v100H0z" fill="#7a9a5a"/>'+m+'<rect y="205" width="400" height="45" fill="#5d7a44"/></svg>'}
+  if(id==='lake')return v+g('#bfe9ff','#ffe3f2')+'<circle cx="80" cy="60" r="24" fill="#fff3a1"/><path d="M0 150q100-30 200-5t200-5v20H0z" fill="#79c46c"/><rect y="160" width="400" height="60" fill="#4fb3e0"/><path d="M20 180h40M150 195h50M280 178h60" stroke="#c9f1ff" stroke-width="3"/><ellipse cx="110" cy="190" rx="16" ry="5" fill="#3fa860"/><ellipse cx="250" cy="205" rx="18" ry="6" fill="#3fa860"/><circle cx="252" cy="202" r="4" fill="#ff8fc8"/><path d="M0 215q200-15 400 0v35H0z" fill="#79c46c"/><path d="M350 215v-50M358 215v-60M366 215v-45" stroke="#5a8a3a" stroke-width="3"/></svg>';
+  if(id==='woods'){let t='';for(let i=0;i<9;i++){const x=i*48+6,h=110+(i*37)%60;t+=`<rect x="${x+16}" y="${200-h*.4}" width="10" height="${h*.4}" fill="#4a3226"/><polygon points="${x},${210-h*.35} ${x+21},${200-h} ${x+42},${210-h*.35}" fill="${i%2?'#2f5a46':'#24483a'}"/>`}
+    return v+g('#5b4a8a','#a77fc0')+'<circle cx="320" cy="50" r="20" fill="#fff8d6"/>'+t+'<rect y="200" width="400" height="50" fill="#2d4a3a"/><circle cx="90" cy="150" r="3" fill="#fff59d"/><circle cx="230" cy="120" r="3" fill="#fff59d"/><circle cx="330" cy="160" r="3" fill="#fff59d"/></svg>'}
+  return v+g('#6b4a9a','#e79ac0')+'<circle cx="70" cy="50" r="18" fill="#fff8d6"/><g fill="#3d2a5a"><rect x="130" y="80" width="140" height="120"/><rect x="110" y="50" width="40" height="150"/><rect x="250" y="50" width="40" height="150"/><polygon points="106,50 130,14 154,50"/><polygon points="246,50 270,14 294,50"/><rect x="185" y="40" width="30" height="45"/><polygon points="181,40 200,8 219,40"/></g><path d="M185 200v-40a15 15 0 0130 0v40z" fill="#1d1230"/><rect x="122" y="80" width="8" height="12" fill="#ffd84d"/><rect x="262" y="80" width="8" height="12" fill="#ffd84d"/><path d="M0 200q200-20 400 0v50H0z" fill="#4a3a6a"/><path d="M0 225c40-20 60 10 100-5s70 15 110 0 80 10 120-5 50 10 70 5v30H0z" fill="#2b5a3a"/></svg>';
+}
+
+/* ---------- state & saving ---------- */
+// Each player profile (from the Spellbound start screen) gets its own save.
+const PID=new URLSearchParams(location.search).get('p')||'default';
+const KEY='princess-spell-v1:'+PID;
+const PNAME=(()=>{try{const p=JSON.parse(localStorage.getItem('spellbound-profiles')||'[]').find(x=>x.id===PID);return p?p.name:''}catch(e){return ''}})();
+const fresh=()=>({v:1,name:'',tone:'👸',starter:null,active:null,level:1,xp:0,turn:0,reg:R.map((r,i)=>({w:0,b:false,open:i===0})),codex:[],words:{},st:{att:0,ok:0},rate:.85,pics:true,upper:false,t:0});
+let S=null,dbRef=null,tts=null,saving=false,again=false,screen='title';
+try{const raw=localStorage.getItem(KEY);if(raw)S=JSON.parse(raw)}catch(e){}
+function save(){S.t=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}pushRemote()}
+async function pushRemote(){if(!dbRef)return;if(saving){again=true;return}saving=true;try{await dbRef.set({state:JSON.stringify(S),t:S.t})}catch(e){}saving=false;if(again){again=false;pushRemote()}}
+if(window.claude&&claude.use){
+  claude.use('tts').then(t=>{tts=t}).catch(()=>{});
+  (async()=>{try{const [db,user]=await Promise.all([claude.use('db'),claude.use('user')]);if(!db||!user)return;const id=await user.id();if(!id)return;const ref=db.doc('data/users/'+id+'/save');const snap=await ref.get();dbRef=ref;if(snap.exists){const d=snap.data();if(d&&d.state&&(!S||d.t>(S.t||0))){S=JSON.parse(d.state);if(screen==='title')title()}}else if(S&&S.starter)pushRemote()}catch(e){}})();
+}
+
+/* ---------- sound ---------- */
+let ac=null;
+function blip(kind){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();const f={hit:[660,990],miss:[330,220],lvl:[523,1046],foe:[260,180],tap:[880,880]}[kind]||[400,400];o.type=kind==='foe'?'square':'triangle';o.frequency.setValueAtTime(f[0],ac.currentTime);o.frequency.exponentialRampToValueAtTime(f[1],ac.currentTime+.15);g.gain.setValueAtTime(kind==='tap'?.03:.07,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+.22);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+.23)}catch(e){}}
+let voice=null;
+function pickVoice(){if(!('speechSynthesis' in window))return null;const vs=speechSynthesis.getVoices();return vs.find(v=>/en-US/.test(v.lang)&&/Samantha|Google US|Aria|Jenny/.test(v.name))||vs.find(v=>/^en/.test(v.lang))||null}
+async function speak(parts,slow){
+  const rate=Math.max(.6,(S?S.rate:.85)-(slow?.2:0));
+  if(tts){try{await tts.speak(parts.map(text=>({text,rate,voice:'airy',language:'en'})));return}catch(e){if(e&&(e.code==='not_granted'||e.code==='capability_disabled'))tts=null;else return}}
+  if(!('speechSynthesis' in window))return;
+  return new Promise(res=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(parts.join(' ... '));u.rate=rate;u.lang='en-US';voice=voice||pickVoice();if(voice)u.voice=voice;u.onend=res;u.onerror=res;speechSynthesis.speak(u);setTimeout(res,12000)});
+}
+const SPK='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8a5 5 0 010 8M18.5 5.5a9 9 0 010 13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>';
+
+/* ---------- player math & word engine ---------- */
+const pMax=()=>40+S.level*8,pAtk=()=>8+S.level*2.5,need=()=>30+S.level*15;
+const stage=()=>S.level>=8?2:S.level>=4?1:0;
+const pName=()=>{const c=C[S.active];return S.active===S.starter?c.n[stage()]:c.n[0]};
+const cs=s=>S.upper?s.toUpperCase():s.toLowerCase();
+function lev(a,b){const d=Array.from({length:a.length+1},(_,i)=>[i]);for(let j=1;j<=b.length;j++)d[0][j]=j;for(let i=1;i<=a.length;i++)for(let j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
+function rec(w){return S.words[w]||(S.words[w]={b:0,a:0,ok:0,x:0,l:-99,m:[]})}
+function record(w,ok,att){const r=rec(w);r.a++;if(ok){r.ok++;r.b=Math.min(5,r.b+1)}else{r.x++;r.b=0;r.m.unshift(att);r.m=r.m.slice(0,3)}r.l=S.turn;S.turn++}
+function patStats(){const o={};for(const it of WL){const r=S.words[it.w];if(!r||!r.a||o[it.p+'|'+it.w])continue;o[it.p+'|'+it.w]=1;const p=o[it.p]||(o[it.p]={a:0,ok:0,x:0});p.a+=r.a;p.ok+=r.ok;p.x+=r.x}return o}
+let recent=[],lastRes=[];
+function ease(ds){const acc=lastRes.length>=4?lastRes.filter(Boolean).length/lastRes.length:1;const lo=Math.min(...ds);return acc<.5&&lo>1?[lo-1,...ds]:ds}
+function pickWord(ds){const ps=patStats();let pool=WL.filter(x=>ds.includes(x.d)&&!recent.includes(x.w));if(!pool.length)pool=WL.filter(x=>ds.includes(x.d));let tot=0;
+  const sc=pool.map(x=>{const r=S.words[x.w];let s;if(!r||!r.a)s=1;else{s=S.turn-r.l>=INT[r.b]?1.4+(5-r.b)*.5:.12}const p=ps[x.p];s*=1+2*(p&&p.a?(p.x+.5)/(p.a+3):.15);tot+=s;return s});
+  let k=Math.random()*tot;let it=pool[pool.length-1];for(let i=0;i<pool.length;i++){k-=sc[i];if(k<=0){it=pool[i];break}}recent.unshift(it.w);recent=recent.slice(0,6);return it}
+function makeTiles(w,n){const letters=[...w.toLowerCase()];const pool='abcdefghijklmnoprstuvwy'.split('').filter(c=>!letters.includes(c));shuffle(pool);return shuffle([...letters,...pool.slice(0,n)])}
+
+/* ---------- screens ---------- */
+const app=$('#app');
+function title(){screen='title';const has=S&&S.starter;
+  app.innerHTML=`<div class="hero"><div class="e">${has?S.tone:'👸'}🐰🦌🦔</div><h1>Princess Spell Quest</h1><p class="small">Spell words to make forest magic and chase the monsters and evil knights away!</p>
+  <div class="row" style="justify-content:center;margin-top:22px">${has?`<button id="cont">Play as Princess ${esc(S.name)}</button>`:''}<button id="new" class="${has?'ghost':''}">New adventure</button><button id="par" class="ghost">Grown-ups</button><a href="../index.html" class="ghost" style="display:inline-flex;align-items:center;min-height:48px;border-radius:16px;border:2px solid var(--line);padding:10px 18px;color:var(--ink);text-decoration:none;font:700 18px Fredoka,sans-serif">Players</a></div>
+  <p class="small" style="margin-top:18px">Turn your sound on. Every word is read out loud.</p></div>`;
+  if(has)$('#cont').onclick=map;
+  let arm=false;$('#new').onclick=()=>{if(has&&!arm){arm=true;const b=$('#new');b.textContent='Tap again: this erases the saved game';b.style.background='var(--coral)';b.style.color='#fff';return}starter()};
+  $('#par').onclick=()=>{if(!S)S=fresh();parent()};
+}
+function starter(){screen='starter';const prev=S,keep=S&&S.rate;S=fresh();if(keep)S.rate=keep;let sel=null;
+  app.innerHTML=`<div class="top"><h1>Make your princess</h1></div><p>Princess name <span class="small">(a grown-up can type it)</span></p><input type="text" id="nm" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Name">
+  <p style="margin-top:14px">Pick your princess</p><div class="tones">${['👸','👸🏻','👸🏼','👸🏽','👸🏾','👸🏿'].map((t,i)=>`<button data-t="${t}" class="${i?'':'on'}" aria-label="Princess ${i+1}">${t}</button>`).join('')}</div>
+  <p style="margin-top:14px">Pick your forest friend</p><div class="grid3">${['bunny','fawn','hog'].map(k=>`<button class="pick" data-k="${k}"><span class="e">${C[k].e}</span><span><b class="f" style="font-size:20px">${C[k].n[0]}</b><br>${C[k].k} · ${esc(C[k].m)}</span></button>`).join('')}</div>
+  <div class="row"><button id="go" disabled>Start the adventure</button><button class="ghost" id="bk">Back</button></div>`;
+  const upd=()=>{$('#go').disabled=!(sel&&$('#nm').value.trim())};
+  app.querySelectorAll('.tones button').forEach(b=>b.onclick=()=>{S.tone=b.dataset.t;app.querySelectorAll('.tones button').forEach(x=>x.classList.toggle('on',x===b))});
+  app.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{sel=b.dataset.k;app.querySelectorAll('.pick').forEach(x=>x.classList.toggle('on',x===b));speak([C[sel].n[0]+' the '+C[sel].k]);upd()});
+  if(PNAME&&!$('#nm').value)$('#nm').value=PNAME;$('#nm').oninput=upd;$('#bk').onclick=()=>{S=prev;title()};
+  $('#go').onclick=()=>{S.name=$('#nm').value.trim();S.starter=S.active=sel;S.codex=[sel];save();speak(['Hello, Princess '+S.name+'!']);map()};
+}
+function header(){const xp=Math.min(100,S.xp/need()*100);return `<div class="top"><div><h1>${S.tone} Princess ${esc(S.name)}</h1><div class="small">Level ${S.level} · friend ${C[S.active].e} ${esc(pName())}</div><div class="bar xp" style="width:200px;background:#ffffff22"><i style="width:${xp}%"></i></div></div><div class="row" style="margin:0"><button class="ghost" id="cdx">Friends</button><button class="ghost" id="par">Grown-ups</button></div></div>`}
+function map(){screen='map';
+  app.innerHTML=header()+`<div class="regions">${R.map((r,i)=>{const g=S.reg[i];return `<div class="reg ${g.open?'':'lock'}">${scene(r.id)}<div class="in"><div><h3>${r.n}</h3><div class="small">${g.open?esc(r.sub):'Win the last land to open'}</div><div class="dots">${[0,1,2].map(k=>`<i class="${g.w>k?'on':''}"></i>`).join('')}<i class="b ${g.b?'on':''}"></i></div></div>${g.open?`<div class="row" style="margin:0"><button data-r="${i}">Explore</button><button class="ghost" data-g="${i}" ${g.w<3?'disabled':''}>${g.b?'Again':'Boss'} ${F[r.boss].e}</button></div>`:''}</div></div>`}).join('')}</div>`;
+  app.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>battle(+b.dataset.r,false));
+  app.querySelectorAll('[data-g]').forEach(b=>b.onclick=()=>battle(+b.dataset.g,true));
+  $('#cdx').onclick=codex;$('#par').onclick=parent;
+}
+function codex(){screen='codex';const all=Object.keys(C);
+  app.innerHTML=`<div class="top"><h1>Forest Friends</h1><button class="ghost" id="bk">Back to map</button></div><p class="small">${S.codex.length} of ${all.length} friends. Tap a friend to bring them into battle.</p>
+  <div class="codex">${all.map(k=>{const c=C[k],have=S.codex.includes(k);return have?`<button class="cx" data-k="${k}"><span class="e">${c.e}</span><b class="f" style="font-size:18px">${k===S.starter?c.n[stage()]:c.n[0]}${k===S.active?' · with you':''}</b><span>${c.k}</span><span>${esc(c.m)}</span></button>`:`<div class="cx no"><span class="e" style="filter:brightness(0) opacity(.5)">${c.e}</span><b class="f">???</b><span>Still needs rescuing</span></div>`}).join('')}</div>`;
+  $('#bk').onclick=map;app.querySelectorAll('.cx[data-k]').forEach(b=>b.onclick=()=>{S.active=b.dataset.k;save();speak([pName()+' is ready!']);codex()});
+}
+function parent(){screen='parent';const st=S.st,ps=patStats();const ws=Object.entries(S.words);const mast=ws.filter(([,r])=>r.b>=3).length;
+  const trouble=ws.filter(([,r])=>r.x>0).sort((a,b)=>(b[1].x-b[1].ok*.3)-(a[1].x-a[1].ok*.3)).slice(0,15);
+  const pats=Object.entries(ps).filter(([k])=>PAT[k]).map(([k,p])=>[k,p.a,p.ok/p.a]).sort((a,b)=>a[2]-b[2]);
+  app.innerHTML=`<div class="top"><h1>Grown-ups' corner</h1><button class="ghost" id="bk">Back</button></div>
+  <div class="stats"><div class="st"><b>${ws.length}</b>words practiced</div><div class="st"><b>${st.att?Math.round(st.ok/st.att*100):0}%</b>right on first try</div><div class="st"><b>${mast}</b>words solid (3 in a row)</div><div class="st"><b>${S.codex.length}</b>friends rescued</div></div>
+  <h2 style="margin-top:22px">Sounds and patterns, weakest first</h2>${pats.length?`<table><tr><th>Pattern</th><th style="text-align:right">Tries</th><th style="text-align:right">Right</th></tr>${pats.map(([k,a,r])=>`<tr><td>${PAT[k]}</td><td style="text-align:right">${a}</td><td style="text-align:right">${Math.round(r*100)}%</td></tr>`).join('')}</table>`:'<p class="small">No battles yet.</p>'}
+  <h2 style="margin-top:22px">Tricky words</h2>${trouble.length?`<table><tr><th>Word</th><th>Recent tries</th><th style="text-align:right">Right / tries</th></tr>${trouble.map(([w,r])=>`<tr><td><b>${esc(w)}</b></td><td class="small">${r.m.map(esc).join(', ')}</td><td style="text-align:right">${r.ok} / ${r.a}</td></tr>`).join('')}</table>`:'<p class="small">Nothing missed yet.</p>'}
+  <h2 style="margin-top:22px">Settings</h2><label>Voice speed <input type="range" id="rt" min="0.6" max="1.1" step="0.05" value="${S.rate}" style="width:100%"></label>
+  <label class="row"><input type="checkbox" id="pc" ${S.pics?'checked':''} style="width:26px;height:26px"> Show picture hints</label>
+  <label class="row"><input type="checkbox" id="up" ${S.upper?'checked':''} style="width:26px;height:26px"> Use CAPITAL letters on the tiles</label>
+  <p class="small">How it works: she hears each word and a short sentence, then taps letter tiles to spell it. Sparkle words are two letters, Flower Blast words are three-letter words and sight words, and Rainbow (from level ${ULT_LV}) uses four-letter words like frog, fish and tree, with more decoy letters. Missed words come back within a couple of turns. If she misses more than half her recent words, easier ones get mixed in. Bosses shrug off Sparkle, so she has to try bigger words to win.</p>
+  <h2 style="margin-top:22px">Backup</h2><p class="small">Progress saves automatically. To move it or keep a spare, copy the save code.</p>
+  <div class="row"><button class="ghost" id="cp">Copy save code</button><span class="small" id="cpm"></span></div>
+  <textarea id="ld" rows="3" placeholder="Paste a save code here" style="width:100%;margin-top:10px;font:14px Andika;padding:10px;border-radius:12px;border:2px solid var(--line);background:#1d0b27;color:var(--ink)"></textarea>
+  <div class="row"><button class="ghost" id="lb">Load save code</button><button class="ghost" id="rs" style="border-color:var(--coral)">Reset all progress</button></div>`;
+  $('#bk').onclick=()=>S.starter?map():title();
+  $('#rt').oninput=e=>{S.rate=+e.target.value;save()};$('#pc').onchange=e=>{S.pics=e.target.checked;save()};$('#up').onchange=e=>{S.upper=e.target.checked;save()};
+  $('#cp').onclick=async()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));try{await navigator.clipboard.writeText(code);$('#cpm').textContent='Copied.'}catch(e){$('#ld').value=code;$('#ld').select();$('#cpm').textContent='Copy the code from the box below.'}};
+  $('#lb').onclick=()=>{try{const d=JSON.parse(decodeURIComponent(escape(atob($('#ld').value.trim()))));if(!d||!d.reg||!d.words)throw 0;S=Object.assign(fresh(),d);save();S.starter?map():title()}catch(e){$('#cpm').textContent='That code did not work. Check it was copied in full.'}};
+  let arm=false;$('#rs').onclick=()=>{if(!arm){arm=true;$('#rs').textContent='Tap again to erase everything';return}S=fresh();save();title()};
+}
+
+/* ---------- battle ---------- */
+let B=null;
+function battle(ri,boss){screen='battle';const r=R[ri];const id=boss?r.boss:r.foes[Math.floor(Math.random()*3)];const lvl=boss?r.lv+1:r.lv+Math.floor(Math.random()*2);
+  const hp=Math.round((18+lvl*6)*(boss?2:1));const f=F[id];
+  B={ri,boss,id,lvl,fh:hp,fm:hp,fa:2+lvl*1.2,ph:pMax(),busy:false,item:null,tier:null,slots:[],tiles:[],fixing:false};
+  app.innerHTML=`<div class="arena" id="ar">${scene(r.id)}<div class="plat foeP"></div><div class="plat meP"></div><div class="spr foeS ${f.c||''}" id="fs">${f.e}</div><div class="prin">${S.tone}</div><div class="spr meS" id="ms">${C[S.active].e}</div>
+  <div class="card foeC"><b>${f.n}</b><span class="lv">Lv ${lvl}</span><div class="bar"><i id="fb"></i></div></div>
+  <div class="card meC"><b>${esc(pName())}</b><span class="lv">Lv ${S.level}</span><div class="bar"><i id="pb"></i></div><div class="bar xp"><i id="xb"></i></div></div></div>
+  <div class="panel" id="pn"></div>`;
+  bars();const m=boss?`Oh no, it's ${f.n}! ${r.tip}`:`${f.n} jumped out!`;speak([m]);menu(m);
+}
+function bars(){const f=B.fh/B.fm,p=B.ph/pMax();const fb=$('#fb'),pb=$('#pb');fb.style.width=Math.max(0,f*100)+'%';pb.style.width=Math.max(0,p*100)+'%';
+  fb.className=f<.2?'crit':f<.5?'low':'';pb.className=p<.2?'crit':p<.5?'low':'';$('#xb').style.width=Math.min(100,S.xp/need()*100)+'%'}
+function menu(msg){const r=R[B.ri],ul=S.level>=ULT_LV;B.phase='menu';
+  const note=t=>B.boss&&r.arm[t]<1?(r.arm[t]<.5?' · weak here':' · a bit weak'):'';
+  $('#pn').innerHTML=`<div class="msg">${esc(msg)}</div><div class="moves">
+  <button class="mv t1" data-t="q"><span class="ic">${MV[0][0]}</span><b>${MV[0][1]}</b><span>${MV[0][2]}${note('q')}</span></button>
+  <button class="mv t2" data-t="p"><span class="ic">${MV[1][0]}</span><b>${MV[1][1]}</b><span>${MV[1][2]}${note('p')}</span></button>
+  <button class="mv t3" data-t="u" ${ul?'':'disabled'}><span class="ic">${MV[2][0]}</span><b>${MV[2][1]}</b><span>${ul?MV[2][2]+note('u'):'opens at level '+ULT_LV}</span></button></div>
+  <div class="row">${B.boss?'':'<button class="ghost" id="run">Run home</button>'}</div>`;
+  $('#pn').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>choose(b.dataset.t));
+  if($('#run'))$('#run').onclick=()=>{if('speechSynthesis' in window)speechSynthesis.cancel();map()};
+}
+function choose(t){const r=R[B.ri];B.tier=t;B.fixing=false;
+  B.item=pickWord(ease(t==='q'?r.q:t==='p'?r.p:r.u));B.tiles=makeTiles(B.item.w,DECOY[t]).map(c=>({c,u:false}));B.slots=[];
+  buildPrompt('Listen, then tap the letters to spell the word.');say(false);
+}
+const say=slow=>speak(['Spell '+B.item.w+'.',B.item.s,B.item.w],slow);
+function buildPrompt(msg){const it=B.item,showPic=it.e&&S.pics&&B.tier!=='u'&&!B.fixing;B.phase='spell';
+  $('#pn').innerHTML=`<div class="msg">${esc(msg)}</div><div class="hint">${showPic?`<div class="pic" aria-hidden="true">${it.e}</div>`:''}<button class="ghost spk" id="hr">${SPK} Hear it</button><button class="ghost" id="sl">Slower</button></div>
+  <div class="slots" id="sl2"></div><div class="tiles" id="tl"></div><div class="row" style="justify-content:center"><button class="ghost" id="bs">Undo</button></div>`;
+  $('#hr').onclick=()=>B.fixing?spellOut():say(false);$('#sl').onclick=()=>B.fixing?spellOut():say(true);$('#bs').onclick=undo;drawTiles();
+}
+function drawTiles(){const w=B.item.w,sl=$('#sl2'),tl=$('#tl');if(!sl)return;
+  sl.innerHTML=[...w].map((c,i)=>{const t=B.slots[i];return `<button class="slot ${t!=null?'f':''} ${B.fixing&&t==null?'guide':''}" data-i="${i}" aria-label="Letter ${i+1}">${t!=null?esc(cs(B.tiles[t].c)):B.fixing?esc(cs(c)):''}</button>`}).join('');
+  tl.innerHTML=B.tiles.map((t,i)=>`<button class="tile ${t.u?'used':''}" data-i="${i}">${esc(cs(t.c))}</button>`).join('');
+  tl.querySelectorAll('.tile').forEach(b=>b.onclick=()=>tap(+b.dataset.i));
+  sl.querySelectorAll('.slot').forEach(b=>b.onclick=()=>{const i=+b.dataset.i;if(B.slots[i]!=null){while(B.slots.length>i){B.tiles[B.slots.pop()].u=false}drawTiles()}});
+}
+function tap(i){if(B.busy||B.phase!=='spell'||B.tiles[i].u)return;blip('tap');B.tiles[i].u=true;B.slots.push(i);drawTiles();
+  if(B.slots.length===B.item.w.length)setTimeout(check,250)}
+function undo(){if(B.busy||!B.slots.length)return;B.tiles[B.slots.pop()].u=false;drawTiles()}
+document.addEventListener('keydown',e=>{if(screen!=='battle'||!B||B.phase!=='spell'||B.busy)return;if(e.key==='Backspace'){e.preventDefault();undo();return}
+  const k=e.key.toLowerCase();if(k.length!==1)return;const i=B.tiles.findIndex(t=>!t.u&&t.c===k);if(i>=0)tap(i)});
+function check(){const it=B.item,att=B.slots.map(i=>B.tiles[i].c).join(''),tgt=it.w.toLowerCase();
+  if(B.fixing){if(att===tgt){B.phase='wait';markSlots(true);blip('hit');speak(['Yes! '+it.w+'!']);setTimeout(()=>after('Great job! Your magic is ready again.'),900)}else{markSlots(false);blip('miss');setTimeout(()=>{B.tiles.forEach(t=>t.u=false);B.slots=[];drawTiles()},700)}return}
+  B.busy=true;B.phase='wait';const ok=att===tgt;record(it.w,ok,att);S.st.att++;lastRes.unshift(ok);lastRes=lastRes.slice(0,6);
+  if(ok){S.st.ok++;markSlots(true);const d=hitFoe(1);save();const cheer=['Yes!','You did it!','Super!','Wow!','Great spelling!'][Math.floor(Math.random()*5)];speak([cheer+' '+it.w+'!']);
+    setTimeout(()=>after(`${cheer} "${it.w}" is right! ${pName()} used ${MV[B.tier==='q'?0:B.tier==='p'?1:2][1]} for ${d}.`),700);return}
+  const near=tgt.length>=3&&lev(att,tgt)===1;const d=near?hitFoe(.5):hitFoe(0);save();markSlots(false);setTimeout(()=>fix(att,near,d),900);
+}
+function markSlots(good){const it=B.item.w.toLowerCase();$('#sl2').querySelectorAll('.slot').forEach((s,i)=>{const t=B.slots[i];s.classList.add(good||(t!=null&&B.tiles[t].c===it[i])?'ok':'bad')})}
+function spellOut(){const w=B.item.w;speak([w+'.',[...w].map(c=>c.toUpperCase()).join(', ')+'.',w+'.'],true)}
+function fix(att,near,d){const w=B.item.w;B.busy=false;B.fixing=true;
+  const bad=[...w.toLowerCase()].map((c,i)=>att[i]!==c);
+  B.tiles=shuffle([...w.toLowerCase()].map(c=>({c,u:false})));B.slots=[];
+  buildPrompt(near?`So close! A little magic hit for ${d}. Let's spell it together.`:`Oops! Let's spell it together.`);
+  const box=document.createElement('div');box.className='word';box.innerHTML=[...w].map((c,i)=>bad[i]?`<span class="bad">${esc(cs(c))}</span>`:esc(cs(c))).join('');
+  $('#pn .hint').after(box);spellOut();
+}
+function float(sel,txt,gold){const ar=$('#ar'),el=$(sel);if(!ar||!el)return;const a=ar.getBoundingClientRect(),b=el.getBoundingClientRect();const n=document.createElement('span');n.className='num'+(gold?' g':'');n.textContent=txt;n.style.left=(b.left-a.left+b.width/2-20)+'px';n.style.top=(b.top-a.top)+'px';ar.appendChild(n);setTimeout(()=>n.remove(),1000)}
+function anim(sel,c){const el=$(sel);if(!el)return;el.classList.remove(c);void el.offsetWidth;el.classList.add(c)}
+function hitFoe(q){const r=R[B.ri],arm=B.boss?r.arm[B.tier]:1;let d=pAtk()*TM[B.tier]*rnd(.9,1.1)*q*arm;d=q>0?Math.max(1,Math.round(d)):0;
+  if(d){anim('#ms','lunge');setTimeout(()=>{anim('#fs','shake');float('#fs',d,q===1);blip('hit')},180)}else blip('miss');B.fh-=d;setTimeout(bars,250);return d}
+function after(msg){B.busy=true;B.phase='wait';if(B.fh<=0){$('#pn').innerHTML=`<div class="msg">${esc(msg)}</div>`;setTimeout(win,700);return}
+  $('#pn').innerHTML=`<div class="msg">${esc(msg)}</div>`;const f=F[B.id];
+  setTimeout(()=>{const d=Math.round(B.fa*rnd(.85,1.15));anim('#fs','lunge');setTimeout(()=>{anim('#ms','shake');float('#ms',d);blip('foe');B.ph-=d;bars();
+    if(B.ph<=0){$('#pn').innerHTML=`<div class="msg">${f.n} bumped ${esc(pName())}. Time for a rest!</div>`;setTimeout(lose,800);return}
+    B.busy=false;menu(`${msg} ${f.n} bumped back for ${d}. Pick your next magic!`)},180)},1000);
+}
+function gainXP(n){S.xp+=n;const out=[],st0=stage();while(S.xp>=need()){S.xp-=need();S.level++;out.push(`You reached level ${S.level}!`);if(S.level===ULT_LV)out.push('New magic: Rainbow! It uses the hardest words and hits the hardest.')}
+  if(stage()>st0&&S.active===S.starter)out.push(`Sparkle sparkle! Your friend grew into ${C[S.starter].n[stage()]}!`);if(out.length)blip('lvl');return out}
+function win(){const r=R[B.ri],g=S.reg[B.ri],f=F[B.id];const xp=Math.round((10+B.lvl*5)*(B.boss?3:1));const lines=[`${f.n} ran away! +${xp} stars.`];lines.push(...gainXP(xp));
+  const missing=r.free.filter(k=>!S.codex.includes(k));
+  if(B.boss){if(!g.b){g.b=true;if(S.reg[B.ri+1]){S.reg[B.ri+1].open=true;lines.push(`The path to ${R[B.ri+1].n} is open!`)}else lines.push('You saved the whole forest! Hooray for Princess '+S.name+'!')}if(missing.length){S.codex.push(missing[missing.length-1]);lines.push(`You rescued ${C[missing[missing.length-1]].n[0]} the ${C[missing[missing.length-1]].k}! They are your friend now.`)}}
+  else{g.w=Math.min(3,g.w+1);if(g.w===3&&!g.b)lines.push(`The boss of ${r.n} is waiting.`);if(missing.length>1&&Math.random()<.5){const k=missing[0];S.codex.push(k);lines.push(`You rescued ${C[k].n[0]} the ${C[k].k}! They are your friend now.`)}}
+  save();screen='over';speak([lines.slice(0,2).join(' ')]);
+  $('#pn').innerHTML=`<h2>Hooray!</h2>${lines.map(l=>`<p style="margin:4px 0">${esc(l)}</p>`).join('')}<div class="row"><button id="m">Back to map</button>${B.boss?'':'<button class="ghost" id="a">Play again</button>'}</div>`;
+  $('#m').onclick=map;if($('#a'))$('#a').onclick=()=>battle(B.ri,false);
+}
+function lose(){S.xp+=5;save();screen='over';$('#pn').innerHTML=`<h2>Nap time!</h2><p>${esc(pName())} is sleepy. Your stars are safe, and every word you spelled still counts.</p><div class="row"><button id="m">Back to map</button><button class="ghost" id="a">Try again</button></div>`;
+  $('#m').onclick=map;$('#a').onclick=()=>battle(B.ri,B.boss)}
+
+title();
+}
+</script></body></html>
