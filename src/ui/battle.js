@@ -6,7 +6,7 @@ import { speak, blip, hush } from '../engine/speech.js';
 import { esc, lock, unlock, choose } from './ui.js';
 import { ITEMS } from '../data/items.js';
 import { focusFor } from '../data/words.js';
-import { G, fmt } from '../game.js';
+import { G, fmt, levels } from '../game.js';
 
 const TM = { q: 1, p: 1.7, u: 2.6 };
 const TI = { q: 0, p: 1, u: 2 };   // word tiers per region come from G.tiers(region)
@@ -92,7 +92,7 @@ export function battle(opts) {
         const w = item.w.toLowerCase(), pool = 'abcdefghijklmnoprstuvwy'.split('').filter(c => !w.includes(c));
         const tiles = shuffle([...w, ...shuffle(pool).slice(0, decoys)]).map(c => ({ c, u: false })), slots = [];
         const glowAt = hinted ? tiles.findIndex(t => t.c === w[0]) : -1;
-        $('#bp').innerHTML = `<div class="msg">${esc(title)}</div><div class="hint">${item.e && !guide ? `<div class="pic" aria-hidden="true">${item.e}</div>` : ''}<button class="ghost" id="hr">Hear it</button><button class="ghost" id="sl">Slower</button><button class="ghost" id="un">Undo</button></div>
+        $('#bp').innerHTML = `<div class="msg">${esc(title)}</div><div class="hint">${item.e && !guide && G.pictures ? `<div class="pic" aria-hidden="true">${item.e}</div>` : ''}<button class="ghost" id="hr">Hear it</button><button class="ghost" id="sl">Slower</button><button class="ghost" id="un">Undo</button></div>
           ${guide ? `<div class="word">${guide}</div>` : ''}<div class="slots" id="slots"></div><div class="ltiles" id="tiles"></div>`;
         const drawT = () => {
           $('#slots').innerHTML = [...w].map((c, i) => { const t = slots[i]; return `<button class="slot ${t != null ? 'f' : guide ? 'guide' : ''}" data-i="${i}">${t != null ? esc(tiles[t].c) : guide ? esc(c) : ''}</button>`; }).join('');
@@ -156,11 +156,12 @@ export function battle(opts) {
     async function attack(tier) {
       if (B.busy) return; B.busy = true;
       const m = me(), f = foe(), mt = SPECIES[m.sp].type, ft = SPECIES[f.sp].type, mv = G.moves || MOVES[mt];
-      const item = pickWord(G.tiers(opts.region)[TI[tier]], opts.focus);
+      const item = pickWord(levels(G.tiers(opts.region)[TI[tier]]), opts.focus);
       const r = await spellPrompt(item, G.input === 'tiles' ? 'Listen, then tap the letters.' : tier === 'q' ? 'Listen, then spell the word.' : 'A harder word. Listen carefully!', tier);
       record(item.w, r.res, r.typed, r.hinted);
       B.words++; if (r.res === 'ok') B.right++; else B.misses++;
-      let q = r.res === 'ok' ? 1 : r.res === 'near' ? 0.5 : 0, crit = false, retried = false;
+      // Advanced mode gives no credit for a near miss.
+      let q = r.res === 'ok' ? 1 : r.res === 'near' && !G.advanced ? 0.5 : 0, crit = false, retried = false;
       if (r.res === 'ok' && G.speedOn) crit = speedCheck(item.w.length, r.ms, B.sandals).crit;
       // Muse's Quill: one more try after a miss. The first try still counts as a miss in his record.
       if (r.res !== 'ok' && B.quill) {
@@ -252,7 +253,7 @@ export function battle(opts) {
     }
     async function bind(kind) {
       const f = foe(); S.bag[kind]--;
-      const item = pickWord(G.bindTiers(f.lvl));
+      const item = pickWord(levels(G.bindTiers(f.lvl)));
       const r = await spellPrompt(item, G.text.bindStart, 'q');
       record(item.w, r.res, r.typed, r.hinted); save();
       if (r.res === 'miss') { await fixUp(item, r.typed, G.text.bindFizzle); return foeTurn(); }

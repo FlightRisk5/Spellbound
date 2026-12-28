@@ -10,7 +10,7 @@ Controls: arrow keys or WASD to walk, Space or Enter to talk, Esc for the menu. 
 
 ## Players
 
-The start screen asks "Who's playing?". Each player has their own save, a game (Spellbound or Princess Spell Quest) and, for Spellbound, a spelling level (3rd or 6th grade). Saves from before profiles existed become the first player automatically. `report.html` has a player switcher.
+The start screen asks "Who's playing?". Each player has their own save, a game (Spellbound or Princess Spell Quest), a grade from kindergarten to 8th, and Normal or Advanced mode. Grades K-2 tap letter tiles with everything read aloud; 3rd grade and up type. Saves from before profiles existed become the first player automatically. `report.html` has a player switcher.
 
 ## Princess Spell Quest
 

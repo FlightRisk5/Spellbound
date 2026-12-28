@@ -2,7 +2,7 @@
 import { MAPS, OLYMPUS_MAPS } from './data/maps.js';
 import { PRINCESS_MAPS } from './data/princessMaps.js';
 import { useItems } from './data/items.js';
-import { setGrade } from './data/words.js';
+import { setGrade, BANKS } from './data/words.js';
 import { STARTERS, PRINCESS_STARTERS } from './data/creatures.js';
 
 export const fmt = (t, o) => t.replace(/\{(\w+)\}/g, (_, k) => o[k] ?? '');
@@ -28,7 +28,7 @@ const OLYMPUS = {
 const PRINCESS = {
   id: 'princess', title: 'Princess Spell Quest', maps: PRINCESS_MAPS, starters: PRINCESS_STARTERS, input: 'tiles', typesOn: false, speedOn: false, readAloud: true,
   decoys: { q: 1, p: 2, u: 3 },
-  tiers: r => ({ 1: [[1], [2], [3]], 2: [[1, 2], [2], [3]], 3: [[2], [2, 3], [3]], 4: [[2], [3], [3, 4]], 5: [[2, 3], [3, 4], [4]] })[r] || [[1], [2], [3]],
+  tiers: r => ({ 1: [[1], [2], [3]], 2: [[1, 2], [2], [3]], 3: [[2], [2, 3], [3]], 4: [[2], [3], [3, 4]], 5: [[2, 3], [3, 4], [4, 5]] })[r] || [[1], [2], [3]],
   ultOk: lvl => lvl >= 7, ultLocked: 'Opens at level 7',
   moves: ['Sparkle', 'Flower Blast', 'Rainbow Magic'], moveDesc: ['Short word', 'Bigger word', 'Hardest word'],
   bindTiers: lvl => (lvl < 6 ? [1, 2] : [2]),
@@ -44,10 +44,24 @@ const PRINCESS = {
 };
 
 export const G = { ...OLYMPUS };
-export function setGame(id, grade) {
+// grade: 0 (kindergarten) to 8. mode: 'normal' or 'advanced'.
+// Young players (K-2) tap letter tiles and hear everything read aloud; 3rd grade and up type, in either game.
+export function setGame(id, grade, mode = 'normal') {
   const cfg = id === 'princess' ? PRINCESS : OLYMPUS;
   for (const k in G) delete G[k]; Object.assign(G, cfg);
   for (const k in MAPS) delete MAPS[k]; Object.assign(MAPS, cfg.maps);
   useItems(cfg.id);
-  setGrade(id === 'princess' ? 0 : grade);
+  grade = BANKS[grade] ? +grade : (id === 'princess' ? 0 : 6);
+  setGrade(grade);
+  G.grade = grade; G.advanced = mode === 'advanced';
+  G.input = grade <= 2 ? 'tiles' : 'type';
+  G.readAloud = id === 'princess' || grade <= 2;
+  G.speedOn = grade >= 3;
+  G.decoys = G.advanced ? { q: 3, p: 4, u: 5 } : { q: 1, p: 2, u: 3 };
+  G.pictures = !G.advanced;
+}
+// Word levels for an attack: Advanced mode moves every level up one, capped at the bank's hardest level.
+export function levels(list) {
+  const max = BANKS[G.grade]?.maxTier || 5;
+  return [...new Set(list.map(t => Math.min(max, t + (G.advanced ? 1 : 0))))];
 }

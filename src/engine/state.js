@@ -33,7 +33,7 @@ export function lastPlayed(id) { try { const raw = localStorage.getItem(saveKey(
 
 export function freshState(name, grade = 6, game = 'olympus') {
   return {
-    v: 1, name, grade, game, tone: 0, flags: {}, map: 'home', x: 6, y: 4, dir: 'down',
+    v: 1, name, grade, game, mode: 'normal', tone: 0, flags: {}, map: 'home', x: 6, y: 4, dir: 'down',
     party: [], box: [], bag: Object.fromEntries(ALL_ITEM_IDS.map(k => [k, 0])),
     souvenirs: [], repel: 0, dr: 150, laurels: [], started: new Date().toISOString().slice(0, 10),
     words: {}, lines: {}, turn: 0,

@@ -62,7 +62,8 @@ function lineChart(el, rows, { max, fmt, color }) {
 }
 
 function render(S) {
-  setGrade(S.game === 'princess' ? 0 : (S.grade || 6)); useItems(S.game || 'olympus');
+  const grade = S.grade ?? (S.game === 'princess' ? 0 : 6);
+  setGrade(grade); useItems(S.game || 'olympus');
   const st = S.st || {}, days = st.days || {}, words = S.words || {};
   // Older saves only kept typing speed by day; use it where the daily record is missing.
   for (const l of st.log || []) if (!days[l.d]) days[l.d] = { a: l.n, ok: 0, near: 0, miss: 0, hint: 0, ch: 0, ms: 0, min: 0, speedOnly: l.c / l.n };
@@ -80,10 +81,8 @@ function render(S) {
   const patRows = Object.entries(pats).map(([k, p]) => ({ k, ...p, acc: p.ok / p.a })).sort((a, b) => a.acc - b.acc);
   const focus = patRows.filter(p => p.a >= 5 && p.acc < 0.85).slice(0, 2);
   const trouble = entries.filter(([, r]) => (r.x || 0) + (r.n || 0) > 0).map(([w, r]) => ({ w, r, score: (r.x || 0) + (r.n || 0) * 0.5 - r.ok * 0.3 })).sort((a, b) => b.score - a.score).slice(0, 15);
-  const tiers = [1, 2, 3, 4, 5].map(t => { const all = WORDS.filter(x => x.t === t); return { t, all: all.length, seen: all.filter(x => words[x.w]?.a).length, solid: all.filter(x => words[x.w]?.b >= 3).length }; });
-  const tierName = S.game === 'princess' ? { 1: 'Level 1 (two-letter words)', 2: 'Level 2 (three-letter words, sight words)', 3: 'Level 3 (blends, sh/ch/th, long vowels)', 4: 'Level 4 (longer words)', 5: 'Level 5' } : (S.grade || 6) === 3
-    ? { 1: 'Level 1 (2nd-grade review)', 2: 'Level 2 (3rd grade)', 3: 'Level 3 (harder 3rd grade)', 4: 'Level 4 (3rd-grade challenge)', 5: 'Level 5 (4th-grade stretch)' }
-    : { 1: 'Level 1 (easier 6th grade)', 2: 'Level 2 (6th grade)', 3: 'Level 3 (harder 6th grade)', 4: 'Level 4 (6th-grade challenge)', 5: 'Level 5 (7th–8th grade stretch)' };
+  const tiers = [1, 2, 3, 4, 5].filter(t => t <= BANKS[grade].maxTier).map(t => { const all = WORDS.filter(x => x.t === t); return { t, all: all.length, seen: all.filter(x => words[x.w]?.a).length, solid: all.filter(x => words[x.w]?.b >= 3).length }; });
+  const tierName = Object.fromEntries(BANKS[grade].tierNames.map((n, i) => [i + 1, `Level ${i + 1}: ${n}`]));
   const ps = players();
 
   const lead = wk.a
@@ -93,7 +92,7 @@ function render(S) {
   app.innerHTML = `
     ${ps.length > 1 ? `<div class="bar noprint" style="margin:0 0 14px"><span class="note">Player:</span>${ps.map(p => `<button class="${p.id === current ? 'primary' : ''}" data-player="${p.id}">${esc(p.name)}</button>`).join('')}</div>` : ''}
     <h1>${esc(S.name)}'s progress report</h1>
-    <p class="sub">${S.game === 'princess' ? 'Princess Spell Quest' : 'Spellbound: Legends of Olympus'} · ${BANKS[S.game === 'princess' ? 0 : (S.grade || 6)].label} words · as of ${new Date().toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}${S.started ? ` · playing since ${short(S.started)}` : ''}</p>
+    <p class="sub">${S.game === 'princess' ? 'Princess Spell Quest' : 'Spellbound: Legends of Olympus'} · ${BANKS[grade].label} words${S.mode === 'advanced' ? ', Advanced mode' : ''} · as of ${new Date().toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}${S.started ? ` · playing since ${short(S.started)}` : ''}</p>
     <p class="lead">${lead}</p>
     <div class="kpis">
       <div class="kpi"><b>${accNow ?? '–'}${accNow != null ? '%' : ''}</b>right on first try, last 7 days ${delta(accNow, accPrev, ' points')}</div>

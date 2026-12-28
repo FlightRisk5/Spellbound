@@ -1,7 +1,7 @@
 // HTML overlays drawn over the game canvas: dialog, choices, menus, shop, grown-ups' screen.
 import { S, save, saveCode, loadCode, maxHp, monName, healAll, wipe, profiles, addProfile, updateProfile, removeProfile, selectProfile, lastPlayed, hasSave, saveKey, profile } from '../engine/state.js';
 import { SPECIES, TYPES, xpNeed } from '../data/creatures.js';
-import { WORDS, PAT } from '../data/words.js';
+import { WORDS, PAT, gradeLabel as ord, GRADES } from '../data/words.js';
 import { ITEMS, SOUVENIRS, sellsHere } from '../data/items.js';
 import { patStats } from '../engine/spell.js';
 import { speak, blip } from '../engine/speech.js';
@@ -185,6 +185,7 @@ export function shop(town, title) {
 
 // ---- spelling pattern lessons shown before trials
 export const LESSONS = {
+  long: { title: 'Long vowels', lines: ['A long vowel says its own name: A, E, I, O, U.', 'Two vowels together can make a long sound: rain, tree, boat, moon.', 'Listen: tree has a long E. Boat has a long O.', 'Tip: say the word slowly and listen for the vowel saying its name.'] },
   vteam: { title: 'Vowel teams', lines: ['A vowel team is two letters that work together to make one sound.', 'ai and ay say "ay": rain, train, play, pay. Use ay at the end of a word.', 'ee and ea say "ee": tree, seed, beach, dream.', 'oa and ow can say "oh": boat, road, snow.', 'oo says "oo": moon. Sometimes it sounds short, like in book.', 'Tip: say the word slowly and listen for the long vowel sound.'] },
   homo: { title: 'Sound-alike words', lines: ['Sound-alikes (homophones) sound the same but are spelled differently and mean different things.', 'Listen to the clue sentence. It tells you which one you need.', 'their = belongs to them · there = a place · they\'re = they are', 'its = belongs to it · it\'s = it is', 'your = belongs to you · you\'re = you are', 'whose = belongs to who · who\'s = who is', 'Trick: if you can say "it is" or "they are" in its place, use the word with the apostrophe.'] },
   ie: { title: 'The ie / ei rule', lines: ['"I before E, except after C, or when it sounds like AY, as in neighbor and weigh."', 'I before E: believe, piece, field, chief, shield.', 'After C, it flips to EI: receive, ceiling, receipt, deceive.', 'Sounds like AY: eight, neighbor, weigh.', 'Rule breakers to memorize: weird, height, foreign, seize, ancient.'] },
@@ -197,9 +198,10 @@ export function lesson(key) {
 // ---- title screen: "Who's playing?" Each player has their own game, grade level and save.
 const GAMES = {
   olympus: { name: 'Spellbound: Legends of Olympus', e: '🏛️', blurb: 'Explore ancient Greece, catch mythical creatures, spell and type to win.' },
-  princess: { name: 'Princess Spell Quest', e: '👸', blurb: 'Tap letter tiles to help a princess and her forest friends. Kindergarten words.' },
+  princess: { name: 'Princess Spell Quest', e: '👸', blurb: 'Help a princess and her forest friends get back the Crown Jewels.' },
 };
-const gradeLabel = p => p.game === 'princess' ? 'Kindergarten' : p.grade === 3 ? '3rd grade' : '6th grade';
+const gradeLabel = p => `${ord(p.grade ?? (p.game === 'princess' ? 0 : 6))}${p.mode === 'advanced' ? ' · Advanced' : ''}`;
+const gshort = g => (g ? ['', '1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][g] : 'K');
 export function titleScreen() {
   return new Promise(res => {
     const p = layer('panel title', '');
@@ -207,7 +209,7 @@ export function titleScreen() {
     const home = () => {
       const ps = list();
       p.innerHTML = `<div class="hero wide"><div class="logo">Spellbound</div><div class="sub">Who's playing?</div>
-        <div class="players">${ps.map(x => { const t = lastPlayed(x.id); return `<button class="player" data-id="${x.id}"><span class="e">${GAMES[x.game].e}</span><b>${esc(x.name)}</b><span class="small">${GAMES[x.game].name.split(':')[0]} · ${gradeLabel(x)}</span><span class="small">${t ? 'Last played ' + new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'New player'}</span></button>`; }).join('')}
+        <div class="players">${ps.map(x => { const t = lastPlayed(x.id); return `<button class="player" data-id="${x.id}"><span class="e">${GAMES[x.game].e}</span><b>${esc(x.name)}</b><span class="small">${GAMES[x.game].name.split(':')[0]}</span><span class="small">${gradeLabel(x)}</span><span class="small">${t ? 'Last played ' + new Date(t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : 'New player'}</span></button>`; }).join('')}
           <button class="player add" id="add"><span class="e">＋</span><b>Add a player</b></button></div>
         <div class="row center">${ps.length ? '<button class="ghost" id="manage">Manage players</button>' : ''}<a class="btn ghostlink" href="report.html" target="_blank" rel="noopener">Progress reports</a></div>
         <p class="small">Turn your sound on. Every word is read aloud.</p></div>`;
@@ -220,18 +222,21 @@ export function titleScreen() {
       p.remove(); res({ profile: pr, mode: hasSave() ? 'continue' : 'new' });
     };
     const addForm = () => {
-      let game = 'olympus', grade = 6, typed = '';
+      let game = 'olympus', grade = 3, mode = 'normal', typed = '';
       const draw = () => {
         p.innerHTML = `<div class="hero wide"><div class="sub">New player</div>
           <label class="field">Name<input id="nm" maxlength="12" autocomplete="off" spellcheck="false"></label>
           <div class="gamepick">${Object.entries(GAMES).map(([k, g]) => `<button class="gp ${game === k ? 'on' : ''}" data-g="${k}"><span class="e">${g.e}</span><b>${g.name}</b><span class="small">${g.blurb}</span></button>`).join('')}</div>
-          ${game === 'olympus' ? `<div class="row center"><span>Spelling level:</span><button class="gr ${grade === 3 ? 'on' : ''}" data-gr="3">3rd grade</button><button class="gr ${grade === 6 ? 'on' : ''}" data-gr="6">6th grade</button></div>` : ''}
+          <div class="row center"><span>Grade:</span>${GRADES.map(g => `<button class="gr ${grade === g ? 'on' : ''}" data-gr="${g}">${gshort(g)}</button>`).join('')}</div>
+          <div class="row center"><span>Mode:</span><button class="gr ${mode === 'normal' ? 'on' : ''}" data-md="normal">Normal</button><button class="gr ${mode === 'advanced' ? 'on' : ''}" data-md="advanced">Advanced</button></div>
+          <p class="small">${grade <= 2 ? 'Grades K–2 tap letter tiles, and everything is read aloud.' : 'Grades 3 and up type their words.'} ${mode === 'advanced' ? 'Advanced uses harder words for every attack, no picture hints, more extra letter tiles, and no credit for near misses.' : 'Normal is the standard challenge for the grade.'}</p>
           <div class="row center"><button id="save">Create player</button><button class="ghost" id="back">Back</button></div><p class="small" id="msg"></p></div>`;
         const nm = p.querySelector('#nm'); nm.value = typed; nm.focus(); nm.oninput = () => { typed = nm.value; };
-        p.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { game = b.dataset.g; draw(); });
+        p.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { if (game !== b.dataset.g) { game = b.dataset.g; grade = game === 'princess' ? 0 : 3; } draw(); });
         p.querySelectorAll('[data-gr]').forEach(b => b.onclick = () => { grade = +b.dataset.gr; draw(); });
+        p.querySelectorAll('[data-md]').forEach(b => b.onclick = () => { mode = b.dataset.md; draw(); });
         p.querySelector('#back').onclick = home;
-        p.querySelector('#save').onclick = () => { const v = nm.value.trim(); if (!v) { p.querySelector('#msg').textContent = 'Type a name first.'; return; } addProfile(v, game, game === 'olympus' ? grade : 0); home(); };
+        p.querySelector('#save').onclick = () => { const v = nm.value.trim(); if (!v) { p.querySelector('#msg').textContent = 'Type a name first.'; return; } const pr = addProfile(v, game, grade); updateProfile(pr.id, { mode }); home(); };
       };
       draw();
     };
@@ -240,15 +245,15 @@ export function titleScreen() {
       const draw = () => {
         p.innerHTML = `<div class="hero wide"><div class="sub">Manage players</div>
           ${list().map(x => `<div class="mon"><span class="e">${GAMES[x.game].e}</span><div class="mi"><b>${esc(x.name)}</b><span class="small">${GAMES[x.game].name} · ${gradeLabel(x)}</span></div>
-            ${x.game === 'olympus' ? `<button class="ghost" data-grade="${x.id}">Switch to ${x.grade === 3 ? '6th' : '3rd'} grade</button>` : ''}
+            <select class="gsel" data-grade="${x.id}" aria-label="Grade for ${esc(x.name)}">${GRADES.map(g => `<option value="${g}" ${(x.grade ?? 0) === g ? 'selected' : ''}>${ord(g)}</option>`).join('')}</select>
+            <button class="ghost" data-mode="${x.id}">${x.mode === 'advanced' ? 'Advanced' : 'Normal'} mode</button>
             <button class="ghost danger" data-del="${x.id}">${armed[x.id] ? 'Click again to delete' : 'Delete'}</button></div>`).join('')}
-          <p class="small">Deleting a player also erases their saved game. Changing the spelling level keeps their game and their word history.</p>
+          <p class="small">Deleting a player also erases their saved game. Changing the grade or mode keeps their game and their word history. Advanced mode: harder words for every attack, no picture hints, more extra letter tiles, no credit for near misses.</p>
           <div class="row center"><button id="back">Done</button></div></div>`;
-        p.querySelectorAll('[data-grade]').forEach(b => b.onclick = () => {
-          const id = b.dataset.grade, pr = list().find(x => x.id === id), g = pr.grade === 3 ? 6 : 3; updateProfile(id, { grade: g });
-          try { const k = saveKey(id), raw = localStorage.getItem(k); if (raw) { const d = JSON.parse(raw); d.grade = g; localStorage.setItem(k, JSON.stringify(d)); } } catch (e) {}
-          draw();
-        });
+        // Changing grade or mode keeps the saved game; the save picks up the new settings next time it loads.
+        const setSave = (id, ch) => { try { const k = saveKey(id), raw = localStorage.getItem(k); if (raw) localStorage.setItem(k, JSON.stringify(Object.assign(JSON.parse(raw), ch))); } catch (e) {} };
+        p.querySelectorAll('[data-grade]').forEach(sel => sel.onchange = () => { const g = +sel.value; updateProfile(sel.dataset.grade, { grade: g }); setSave(sel.dataset.grade, { grade: g }); draw(); });
+        p.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { const pr = list().find(x => x.id === b.dataset.mode), m = pr.mode === 'advanced' ? 'normal' : 'advanced'; updateProfile(pr.id, { mode: m }); setSave(pr.id, { mode: m }); draw(); });
         p.querySelectorAll('[data-del]').forEach(b => b.onclick = () => { const id = b.dataset.del; if (!armed[id]) { armed[id] = true; draw(); return; } removeProfile(id); draw(); });
         p.querySelector('#back').onclick = home;
       };

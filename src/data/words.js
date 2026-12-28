@@ -121,17 +121,102 @@ const RAW0 = [
   ['happy',4,'sight','I am so happy!','😊'],['funny',4,'sight','The clown is funny.','🤡'],['little',4,'sight','The mouse is little.','🐭'],['where',4,'sight','Where is my shoe?'],
 ];
 
+// ---------------------------------------------------------------- new words for grades 1, 2, 4, 5, 7 and 8
+// [word, 'easy' or 'hard' within its grade, pattern, clue sentence]
+const NEW1 = [
+  ['make','easy','silente','Let us make a cake.'],['bike','easy','silente','I ride my bike.'],['home','easy','silente','We walked home.'],['ride','easy','silente','I can ride a pony.'],['cute','easy','silente','The puppy is cute.'],['game','easy','silente','We played a game.'],['nose','easy','silente','The dog has a wet nose.'],['kite','easy','silente','The kite flew high.'],
+  ['thing','easy','dig','What is that thing?'],['when','easy','dig','When can we go?'],['much','easy','dig','Thank you very much.'],['wish','easy','dig','I wish I could fly.'],['path','easy','dig','Walk on the path.'],
+  ['park','easy','rctl','We play at the park.'],['farm','easy','rctl','The farm has a cow.'],['corn','easy','rctl','We ate corn for lunch.'],['bird','easy','rctl','A bird sang a song.'],['fork','easy','rctl','Eat with a fork.'],
+  ['they','hard','sight','They like to play.'],['have','hard','sight','I have a red ball.'],['was','hard','sight','The cat was asleep.'],['were','hard','sight','We were at the park.'],['some','hard','sight','Can I have some?'],['from','hard','sight','This gift is from me.'],['of','hard','sight','I want a cup of milk.'],['could','hard','sight','I could see the moon.'],['would','hard','sight','Would you like a snack?'],
+  ['there','hard','homo','Put it over there.'],['your','hard','homo','Is this your hat?'],['which','hard','dig','Which one do you like?'],
+  ['night','hard','igh','Good night!'],['light','hard','igh','Turn on the light.'],['jumped','hard','sfx','The frog jumped.'],['playing','hard','sfx','We are playing tag.'],
+];
+const NEW2 = [
+  ['clean','easy','vteam','Please clean your room.'],['paint','easy','vteam','I paint a picture.'],['soap','easy','vteam','Wash your hands with soap.'],['grow','easy','vteam','Plants grow in the sun.'],['spoon','easy','vteam','Eat soup with a spoon.'],['pool','easy','vteam','We swim in the pool.'],['team','easy','vteam','Our team won the game.'],
+  ['girl','easy','rctl','The girl ran fast.'],['first','easy','rctl','I was first in line.'],['hurt','easy','rctl','My knee is hurt.'],['story','easy','rctl','Read me a story.'],
+  ['chair','easy','dig','Sit in the chair.'],['phone','easy','gh','The phone is ringing.'],['catch','easy','dig','Catch the ball!'],['match','easy','dig','Find the match.'],['to','easy','homo','We walk to school.'],['two','easy','homo','I have two cats.'],['too','easy','homo','Can I come too?'],
+  ['bunnies','hard','plural','The bunnies hop.'],['babies','hard','plural','The babies are asleep.'],['benches','hard','plural','We sat on benches.'],
+  ['cupcake','hard','compound','I ate a cupcake.'],['inside','hard','compound','Come inside.'],['sometimes','hard','compound','Sometimes it snows.'],['outside','hard','compound','We play outside.'],
+  ["can't",'hard','contr',"I can't reach it."],["don't",'hard','contr',"Don't run in the hall!"],["it's",'hard','homo',"It's hot today."],["I'll",'hard','contr',"I'll help you."],
+  ['know','hard','silent','I know the answer.'],['write','hard','silent','Write your name.'],['lamb','hard','silent','The lamb is soft.'],
+  ['because','hard','sight','I smiled because I was happy.'],['friend','hard','sight','You are my friend.'],['again','hard','sight','Read it again.'],['people','hard','sight','Many people came.'],
+];
+const NEW4 = [
+  ['chief','easy','ie','The chief led the village.'],['thief','easy','ie','The thief ran away.'],['brief','easy','ie','We had a brief talk.'],
+  ['castle','easy','silent','The castle has tall towers.'],['whistle','easy','silent','Blow the whistle to start.'],['climb','easy','silent','We climb the hill.'],['thumb','easy','silent','I hurt my thumb.'],
+  ['balloon','easy','dbl','The balloon floated away.'],['butter','easy','dbl','Spread butter on the bread.'],['hammer','easy','dbl','Hit the nail with a hammer.'],['puzzle','easy','dbl','I finished the puzzle.'],
+  ['quickly','easy','ly','The rabbit ran quickly.'],['careless','easy','ly','Do not be careless with glass.'],['vacation','easy','tion','We went on vacation.'],['motion','easy','tion','The boat rocked with the motion of the waves.'],
+  ['hour','easy','homo','The trip took one hour.'],['our','easy','homo','This is our house.'],['animal','easy','schwa','A fox is a wild animal.'],
+  ['brought','hard','gh','She brought a snack to share.'],['daughter','hard','gh','The queen has one daughter.'],['fought','hard','gh','The knights fought bravely.'],['although','hard','gh','I went outside, although it was cold.'],['tough','hard','gh','The meat was tough to chew.'],['rough','hard','gh','The rock felt rough.'],
+  ['autumn','hard','silent','Leaves fall in autumn.'],['wrinkle','hard','silent','My shirt has a wrinkle.'],['journey','hard','vteam','It was a long journey.'],['several','hard','schwa','I have several books.'],['surface','hard','schwa','The surface of the lake was calm.'],
+  ['carried','hard','sfx','He carried the heavy box.'],['hurried','hard','sfx','We hurried to the bus.'],['happiness','hard','sfx','Her face showed happiness.'],
+  ['rewrite','hard','pre','Please rewrite your answer.'],['preview','hard','pre','We watched a preview of the movie.'],['disagree','hard','pre','I disagree with that idea.'],
+  ['scent','hard','homo','The flower had a sweet scent.'],['cent','hard','homo','A penny is worth one cent.'],['mention','hard','tion','Did she mention the party?'],
+];
+const NEW5 = [
+  ['relief','easy','ie','It was a relief to get home.'],['either','easy','ie','You can have either one.'],['neither','easy','ie','Neither of us was tired.'],
+  ['captain','easy','schwa','The captain steered the ship.'],['mountain','easy','schwa','We hiked up the mountain.'],['certain','easy','schwa','Are you certain?'],['bargain','easy','schwa','The toy was a bargain.'],
+  ['accident','easy','dbl','It was an accident.'],['success','easy','dbl','The play was a big success.'],['suggest','easy','dbl','I suggest we leave early.'],['collect','easy','dbl','I collect shells.'],
+  ['honest','easy','silent','Always be honest.'],['design','easy','silent','She will design a poster.'],['nervous','easy','ous','I felt nervous before the test.'],['generous','easy','ous','Thank you for being so generous.'],
+  ['distance','easy','ance','The mountain was far in the distance.'],['silence','easy','ance','The room was full of silence.'],['permission','easy','tion','Ask for permission first.'],
+  ['achieve','hard','ie','Work hard to achieve your goal.'],['awkward','hard','schwa','It was an awkward moment.'],['occur','hard','dbl','When did the storm occur?'],
+  ['exhausted','hard','silent','After the race I was exhausted.'],['wreck','hard','silent','Divers explored the ship wreck.'],['jealous','hard','ous','He was jealous of his brother.'],
+  ['adorable','hard','able','The puppy is adorable.'],['horrible','hard','able','What a horrible smell!'],['reasonable','hard','able','That is a reasonable price.'],
+  ['patience','hard','ance','Fishing takes patience.'],['instance','hard','ance','For instance, a whale is a mammal.'],
+  ['description','hard','tion','Write a description of your pet.'],['division','hard','tion','We learned long division.'],['prediction','hard','tion','Make a prediction about the story.'],
+  ['misbehave','hard','pre','The puppy likes to misbehave.'],['impossible','hard','pre','Nothing is impossible.'],
+];
+// grade 7 or 8
+const NEW78 = [
+  ['abundance',7,'ance','The garden grew an abundance of tomatoes.'],['apparent',7,'dbl','The answer became apparent.'],['category',7,'schwa','Sort the words by category.'],['committed',7,'dbl','The team is committed to winning.'],
+  ['desperate',7,'schwa','The sailors were desperate for water.'],['dilemma',7,'dbl','She faced a tough dilemma.'],['eligible',7,'able','You are eligible to vote at 18.'],['fascinate',7,'silent','Stars fascinate me.'],
+  ['harass',7,'dbl','Do not harass the animals.'],['interrupt',7,'dbl','Please do not interrupt.'],['nuisance',7,'ance','The mosquitoes were a nuisance.'],['persistent',7,'ance','The persistent rain lasted all week.'],
+  ['possession',7,'dbl','The map was his prized possession.'],['precede',7,'pre','Thunder may precede the rain.'],['proceed',7,'pre','Please proceed to the exit.'],['recede',7,'pre','The flood waters began to recede.'],
+  ['rhyme',7,'silent','Cat and hat rhyme.'],['schedule',7,'silent','Check the train schedule.'],['siege',7,'ie','The city survived a long siege.'],['tendency',7,'ance','He has a tendency to forget.'],
+  ['tragedy',7,'schwa','The play was a tragedy.'],['courteous',7,'ous','Be courteous to guests.'],['anonymous',7,'ous','The donor wanted to stay anonymous.'],['hygiene',7,'ie','Brushing your teeth is good hygiene.'],
+  ['beneficial',7,'schwa','Exercise is beneficial to your health.'],['controversy',7,'schwa','The decision caused controversy.'],
+  ['acknowledge',8,'silent','Please acknowledge that you got the message.'],['adolescent',8,'silent','An adolescent is a teenager.'],['colleague',8,'silent','She asked a colleague for help.'],['exhilarating',8,'silent','The roller coaster was exhilarating.'],
+  ['knowledgeable',8,'able','She is knowledgeable about birds.'],['leisure',8,'ie','Reading is my favorite leisure activity.'],['parliament',8,'silent','The parliament passed a new law.'],['sergeant',8,'silent','The sergeant gave an order.'],
+  ['sophomore',8,'schwa','My cousin is a high school sophomore.'],['vengeance',8,'ance','The villain wanted vengeance.'],['yacht',8,'silent','A white yacht sailed into the harbor.'],['ambiguous',8,'ous','The ending of the story was ambiguous.'],
+  ['spontaneous',8,'ous','We took a spontaneous trip to the beach.'],['phenomenon',8,'gh','A rainbow is a natural phenomenon.'],['pharaoh',8,'gh','The pharaoh ruled ancient Egypt.'],['psychology',8,'silent','Psychology is the study of the mind.'],
+  ['pneumonia',8,'silent','He was sick with pneumonia.'],['entrepreneur',8,'schwa','An entrepreneur starts a new business.'],['conscientious',8,'silent','A conscientious student checks her work twice.'],
+];
+
 const mk = raw => raw.map(([w, t, p, s, e]) => ({ w, t, p, s, e: e || '' }));
+const K = mk(RAW0), G3 = mk(RAW3), G6 = mk(RAW6);
+const fresh = (list, keep) => list.filter(x => keep(x[1])).map(([w, , p, s]) => ({ w, p, s, e: '' }));
+const N1e = fresh(NEW1, d => d === 'easy'), N1h = fresh(NEW1, d => d === 'hard'), N2e = fresh(NEW2, d => d === 'easy'), N2h = fresh(NEW2, d => d === 'hard');
+const N4e = fresh(NEW4, d => d === 'easy'), N4h = fresh(NEW4, d => d === 'hard'), N5e = fresh(NEW5, d => d === 'easy'), N5h = fresh(NEW5, d => d === 'hard');
+const N7 = fresh(NEW78, g => g === 7), N8 = fresh(NEW78, g => g === 8);
+const tier = (list, t) => list.filter(x => x.t === t);
+// Build a bank from five lists of words, one per level. A word keeps the first (easiest) level it appears in.
+function bank(levels) {
+  const seen = new Set(), out = [];
+  levels.forEach((list, i) => list.forEach(x => { const k = x.w.toLowerCase(); if (seen.has(k)) return; seen.add(k); out.push({ ...x, t: i + 1 }); }));
+  return out;
+}
+const ord = n => ['Kindergarten', '1st grade', '2nd grade', '3rd grade', '4th grade', '5th grade', '6th grade', '7th grade', '8th grade', '9th grade'][n];
+const names = g => ['Review (' + ord(g - 1) + ')', ord(g) + ', easier', ord(g), ord(g) + ', harder', 'Stretch (' + ord(g + 1) + ')'];
+export const gradeLabel = g => ord(g);
+
+// Each grade: level 1 reviews the grade below, levels 2-4 are the grade itself, level 5 stretches into the next grade.
+// Trials swap in a pattern that fits the grade: Athena's ie/ei hall teaches long vowels or vowel teams in the early grades.
 export const BANKS = {
-  6: { label: '6th grade', words: mk(RAW6), lines: LINES6.map(([s, t]) => ({ s, t })), focus: {} },
-  // Trials swap in a pattern that fits the grade: Athena's ie/ei hall teaches vowel teams for 3rd grade.
-  0: { label: 'Kindergarten', words: mk(RAW0), lines: [], focus: {} },
-  3: { label: '3rd grade', words: mk(RAW3), lines: LINES3.map(([s, t]) => ({ s, t })), focus: { ie: 'vteam' } },
+  0: { words: K, lines: [], focus: { ie: 'long' }, tierNames: ['Two-letter words', 'Three-letter and sight words', 'Blends, sh/ch/th, long vowels', 'Longer words', ''] },
+  1: { words: bank([tier(K, 2), tier(K, 3), [...tier(K, 4), ...N1e], N1h, [...tier(G3, 1), ...N2e]]), lines: [], focus: { ie: 'long' } },
+  2: { words: bank([[...N1e, ...N1h], tier(G3, 1), N2e, N2h, tier(G3, 2)]), lines: [], focus: { ie: 'vteam' } },
+  3: { words: G3, lines: LINES3.map(([s, t]) => ({ s, t })), focus: { ie: 'vteam' } },
+  4: { words: bank([tier(G3, 3), [...tier(G3, 4), ...tier(G3, 5)], N4e, N4h, tier(G6, 1)]), lines: LINES3.map(([s, t]) => ({ s, t })), focus: {} },
+  5: { words: bank([[...N4e, ...N4h], tier(G6, 1), [...tier(G6, 2), ...N5e], N5h, tier(G6, 3)]), lines: LINES6.map(([s, t]) => ({ s, t })), focus: {} },
+  6: { words: G6, lines: LINES6.map(([s, t]) => ({ s, t })), focus: {} },
+  7: { words: bank([tier(G6, 2), tier(G6, 3), [...tier(G6, 4), ...N7.slice(0, 13)], N7.slice(13), [...tier(G6, 5), ...N8.slice(0, 8)]]), lines: LINES6.map(([s, t]) => ({ s, t })), focus: {} },
+  8: { words: bank([tier(G6, 3), tier(G6, 4), [...tier(G6, 5), ...N7.slice(0, 13)], [...N7.slice(13), ...N8.slice(0, 10)], N8.slice(10)]), lines: LINES6.map(([s, t]) => ({ s, t })), focus: {} },
 };
-export const GRADES = [3, 6];
+for (const g in BANKS) { BANKS[g].label = ord(+g); if (!BANKS[g].tierNames) BANKS[g].tierNames = names(+g); BANKS[g].maxTier = Math.max(...BANKS[g].words.map(w => w.t)); }
+export const GRADES = [0, 1, 2, 3, 4, 5, 6, 7, 8];
 export let GRADE = 6, WORDS = BANKS[6].words, LINES = BANKS[6].lines, BY_WORD = {};
 export function setGrade(g) {
-  GRADE = BANKS[g] ? g : 6; WORDS = BANKS[GRADE].words; LINES = BANKS[GRADE].lines;
+  GRADE = BANKS[g] ? +g : 6; WORDS = BANKS[GRADE].words; LINES = BANKS[GRADE].lines;
   BY_WORD = Object.fromEntries(WORDS.map(x => [x.w.toLowerCase(), x]));
 }
 // The spelling pattern a trial hall uses for this grade (e.g. Athena's 'ie' becomes 'vteam' in 3rd grade).

@@ -13,15 +13,16 @@ async function start() {
   const pick = await titleScreen();
   let intro = false;
   const pr = pick.profile, game = pr.game === 'princess' ? 'princess' : 'olympus';
-  setGame(game, pr.grade);
+  const grade = pr.grade ?? (game === 'princess' ? 0 : 6);
+  setGame(game, grade, pr.mode);
   if (pick.mode === 'continue') load();
   else {
-    setState(freshState(pr.name, game === 'princess' ? 0 : pr.grade, game));
+    setState(freshState(pr.name, grade, game));
     if (game === 'princess') { S.tone = await pickTone(pr.name); S.map = 'throne'; S.x = 6; S.y = 6; S.dir = 'up'; S.dr = 50; S.bag.berry = 1; }
     else { S.map = 'home'; S.x = 5; S.y = 4; S.dir = 'down'; }
     save(); intro = true;
   }
-  S.game = game; S.grade = game === 'princess' ? 0 : pr.grade; document.title = G.title;
+  S.game = game; S.grade = grade; S.mode = pr.mode || 'normal'; document.title = G.title;
   const phaser = new Phaser.Game({
     type: Phaser.AUTO, parent: 'game', width: 640, height: 480, pixelArt: true, backgroundColor: '#1d1430',
     scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH }, scene: [World],
