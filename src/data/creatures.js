@@ -64,6 +64,58 @@ export const SPECIES = Object.fromEntries([
   S('sphinx', 'Sphinx', 'earth', '🐆', 48, 16, 18, 0.35, 'Answer its riddle correctly, and it lets you pass.'),
 ].map(s => [s.id, s]));
 
+Object.values(SPECIES).forEach(sp => { sp.game = 'olympus'; });
+
+// ---- Princess Spell Quest: forest friends you can befriend (catch < 1) and monsters you can't (catch 0).
+const P = (id, name, e, hp, atk, xp, catchRate, about, evo, filter) => ({ id: 'p_' + id, name, type: catchRate ? 'wild' : 'shade', e, hp, atk, xp, catch: catchRate, myth: about, evo: evo && ['p_' + evo[0], evo[1]], filter, game: 'princess' });
+[
+  P('bunny', 'Bramble', '🐰', 34, 11, 10, 0.5, 'A brave little bunny with very good ears.', ['moonbunny', 8]),
+  P('moonbunny', 'Moonbeam Bramble', '🐰', 42, 13, 14, 0.4, 'Her fur glows softly at night.', ['starbunny', 16]),
+  P('starbunny', 'Starlight Bramble', '🐰', 52, 16, 20, 0.3, 'She can hop all the way to the stars.'),
+  P('fawn', 'Fern', '🦌', 36, 10, 10, 0.5, 'A gentle fawn whose hooves make flowers grow.', ['glimfawn', 8]),
+  P('glimfawn', 'Glimmer Fern', '🦌', 45, 12, 14, 0.4, 'Flowers bloom wherever she walks.', ['crystalfawn', 16]),
+  P('crystalfawn', 'Crystal Fern', '🦌', 55, 15, 20, 0.3, 'Her antlers sparkle like ice.'),
+  P('hedgehog', 'Pip', '🦔', 32, 12, 10, 0.5, 'A tiny hedgehog with a big, brave heart.', ['sparklepip', 8]),
+  P('sparklepip', 'Sparkle Pip', '🦔', 40, 14, 14, 0.4, 'His spikes twinkle like candy.', ['rainbowpip', 16]),
+  P('rainbowpip', 'Rainbow Pip', '🦔', 50, 17, 20, 0.3, 'Every spike is a different color.'),
+  P('bluebird', 'Bluebird', '🐦', 26, 10, 8, 1, 'Sings a wake-up song every morning.'),
+  P('butterfly', 'Butterfly', '🦋', 24, 10, 8, 1, 'Her wings shimmer like a rainbow.'),
+  P('squirrel', 'Squirrel', '🐿️', 28, 10, 8, 1, 'Knows where every acorn is hidden.'),
+  P('mouse', 'Mouse', '🐭', 25, 11, 8, 1, 'Small, quick and very good at hiding.'),
+  P('kitten', 'Kitten', '🐱', 28, 11, 9, 0.9, 'Loves naps in the sunshine.'),
+  P('puppy', 'Puppy', '🐶', 30, 11, 9, 0.9, 'Wags its tail at everyone.'),
+  P('frog', 'Frog', '🐸', 28, 11, 9, 1, 'Jumps from lily pad to lily pad.'),
+  P('turtle', 'Turtle', '🐢', 36, 9, 9, 0.9, 'Slow and steady and very wise.'),
+  P('swan', 'Swan', '🦢', 30, 12, 10, 0.8, 'Glides across Sparkle Lake.'),
+  P('duck', 'Duck', '🦆', 28, 11, 9, 1, 'Quacks a happy hello.'),
+  P('owl', 'Owl', '🦉', 30, 12, 10, 0.8, 'Stays up all night watching the stars.'),
+  P('fox', 'Fox', '🦊', 30, 13, 10, 0.8, 'A clever fox with a fluffy tail.'),
+  P('badger', 'Badger', '🦡', 36, 12, 10, 0.8, 'Digs tunnels under the whole forest.'),
+  P('raccoon', 'Raccoon', '🦝', 32, 12, 10, 0.8, 'Wears a little mask, but is very friendly.'),
+  P('unicorn', 'Opal the Unicorn', '🦄', 50, 17, 20, 0.2, 'The magical unicorn who was trapped in Thornwood Castle.'),
+  // monsters (cannot be befriended)
+  P('gloop', 'Gloop the Slime', '👾', 26, 10, 9, 0, 'A wobbly, giggly slime.'),
+  P('nightbat', 'Night Bat', '🦇', 26, 11, 9, 0, 'Flaps around in the dark.'),
+  P('webby', 'Webby Spider', '🕷️', 28, 11, 9, 0, 'Spins sticky webs across the path.'),
+  P('goblin', 'Grumble Goblin', '👺', 40, 12, 14, 0, 'Grumbles all day long.'),
+  P('snail', 'Sludge Snail', '🐌', 34, 10, 10, 0, 'Leaves a slimy trail.'),
+  P('boar', 'Bully Boar', '🐗', 34, 12, 10, 0, 'Pushes everyone around.'),
+  P('rat', 'Rascal Rat', '🐀', 30, 12, 10, 0, 'Steals cheese from the mice.'),
+  P('ogre', 'Ogre Bogg', '👹', 50, 13, 16, 0, 'A big, grumpy ogre who lives in a cave.'),
+  P('croc', 'Snappy Croc', '🐊', 38, 13, 11, 0, 'Snap, snap, snap!'),
+  P('snake', 'Hissy Snake', '🐍', 34, 13, 11, 0, 'Hisses at anyone who walks by.'),
+  P('crabby', 'Crabby Claws', '🦀', 36, 13, 11, 0, 'Always in a bad mood.'),
+  P('octo', 'Muddy Octo', '🐙', 55, 14, 18, 0, 'Splashes mud with all eight arms.'),
+  P('wolf', 'Howl Wolf', '🐺', 40, 14, 12, 0, 'Howls at the moon.'),
+  P('ghost', 'Boo Ghost', '👻', 36, 15, 12, 0, 'Boo! Just kidding. Mostly.'),
+  P('gloom', 'Gloom Dragon', '🐲', 62, 15, 20, 0, 'A dragon who forgot how to smile.'),
+  P('knight1', 'Sir Grumble', '🤺', 50, 15, 16, 0, 'An evil knight of Thornwood.', null, 'grayscale(1) brightness(.55) sepia(1) hue-rotate(220deg) saturate(3)'),
+  P('knight2', 'Sir Sulk', '🤺', 50, 15, 16, 0, 'An evil knight of Thornwood.', null, 'grayscale(1) brightness(.6) sepia(1) hue-rotate(320deg) saturate(3)'),
+  P('knight3', 'Sir Thorn', '🤺', 52, 16, 16, 0, 'An evil knight of Thornwood.', null, 'grayscale(1) brightness(.5) sepia(1) hue-rotate(80deg) saturate(2)'),
+  P('shadow', 'The Shadow Knight', '🤺', 70, 17, 24, 0, 'The leader of the evil knights.', null, 'grayscale(1) brightness(.35)'),
+].forEach(sp => { SPECIES[sp.id] = sp; });
+export const PRINCESS_STARTERS = ['p_bunny', 'p_fawn', 'p_hedgehog'];
+
 // Which form a creature is in at a given level (trainers use this for evolved teams).
 export function formAt(sp, lvl) { let s = sp; while (SPECIES[s].evo && lvl >= SPECIES[s].evo[1]) s = SPECIES[s].evo[0]; return s; }
 

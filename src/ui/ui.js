@@ -5,6 +5,7 @@ import { WORDS, PAT } from '../data/words.js';
 import { ITEMS, SOUVENIRS, sellsHere } from '../data/items.js';
 import { patStats } from '../engine/spell.js';
 import { speak, blip } from '../engine/speech.js';
+import { G } from '../game.js';
 
 export const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const root = () => document.getElementById('ui');
@@ -25,7 +26,7 @@ export function say(lines, who) {
   return new Promise(res => {
     let i = 0;
     const box = layer('dlg', '');
-    const draw = () => { box.innerHTML = `${who ? `<b class="who">${esc(who)}</b>` : ''}<p>${esc(lines[i])}</p><span class="more">${i < lines.length - 1 ? '▼' : '■'}</span>`; blip('talk'); };
+    const draw = () => { box.innerHTML = `${who ? `<b class="who">${esc(who)}</b>` : ''}<p>${esc(lines[i])}</p><span class="more">${i < lines.length - 1 ? '▼' : '■'}</span>`; blip('talk'); if (G.readAloud) speak([lines[i]]); };
     const next = () => { i++; if (i >= lines.length) { off(); box.remove(); unlock(); res(); } else draw(); };
     const off = onKeys(e => { if (e.key === ' ' || e.key === 'Enter' || e.key === 'e' || e.key === 'E') { e.preventDefault(); next(); } });
     box.onclick = next; draw();
@@ -39,6 +40,7 @@ export function choose(prompt, options, canCancel = true) {
     let k = 0;
     const box = layer('dlg choice', '');
     const draw = () => {
+      if (G.readAloud && !draw.spoke) { draw.spoke = 1; speak([prompt]); }
       box.innerHTML = `<p>${esc(prompt)}</p><div class="opts">${options.map((o, i) => `<button data-i="${i}" class="${i === k ? 'on' : ''}">${esc(o)}</button>`).join('')}</div>`;
       box.querySelectorAll('button').forEach(b => b.onclick = ev => { ev.stopPropagation(); done(+b.dataset.i); });
     };
@@ -68,40 +70,41 @@ function panel(title, bodyFn, onClose) {
 }
 
 const bar = (v, max, cls = '') => `<div class="bar ${cls}"><i style="width:${Math.max(0, Math.min(100, v / max * 100))}%"></i></div>`;
-const typeTag = t => `<span class="tag" style="background:${TYPES[t].color}">${TYPES[t].name}</span>`;
+const typeTag = t => G.typesOn ? `<span class="tag" style="background:${TYPES[t].color}">${TYPES[t].name}</span>` : '';
 
 export function partyPanel() {
-  return panel('Your team', {
+  return panel(G.labels.team === 'Friends' ? 'Your friends' : 'Your team', {
     html: () => S.party.map((m, i) => { const sp = SPECIES[m.sp]; return `<div class="mon"><span class="e">${sp.e}</span><div class="mi"><div><b>${esc(sp.name)}</b> Lv ${m.lvl} ${typeTag(sp.type)}</div>${bar(m.hp, maxHp(m))}<span class="small">HP ${m.hp}/${maxHp(m)} · XP ${m.xp}/${xpNeed(m.lvl)}${i ? '' : ' · Leads into battle'}</span></div><div class="order"><button class="ghost" data-mv="${i}" data-d="-1" aria-label="Move ${esc(sp.name)} up" ${i ? '' : 'disabled'}>▲</button><button class="ghost" data-mv="${i}" data-d="1" aria-label="Move ${esc(sp.name)} down" ${i < S.party.length - 1 ? '' : 'disabled'}>▼</button></div></div>`; }).join('') + `<p class="small">The creature at the top leads into battle.${S.box.length ? ` ${S.box.length} more resting at the shrine.` : ''}</p>`,
     bind: (p, render) => p.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => { const i = +b.dataset.mv, j = i + +b.dataset.d; if (j < 0 || j >= S.party.length) return; [S.party[i], S.party[j]] = [S.party[j], S.party[i]]; save(); render(); const again = p.querySelector(`[data-mv="${j}"][data-d="${b.dataset.d}"]`); if (again && !again.disabled) again.focus(); }),
   });
 }
 export function bagPanel() {
-  return panel('Bag', {
+  return panel(G.labels.bag, {
     html: () => {
       const have = Object.keys(ITEMS).filter(k => S.bag[k] > 0);
       const rows = have.map(k => { const it = ITEMS[k]; const usable = it.use !== 'battle'; return `<div class="mon"><span class="e">${it.e}</span><div class="mi"><b>${esc(it.name)} × ${S.bag[k]}</b><span class="small">${esc(it.desc)}${it.use === 'battle' ? ' (Use in battle.)' : ''}</span></div>${usable ? `<button data-use="${k}">Use</button>` : ''}</div>`; }).join('');
       const souv = S.souvenirs.map(k => SOUVENIRS[k]).filter(Boolean);
-      return `<p>Drachmas: <b>${S.dr}</b>${S.repel > 0 ? ` · Pan's Pipes: ${S.repel} steps left` : ''}</p>${rows || '<p class="small">Your bag is empty. Visit a market!</p>'}
-        ${S.laurels.length ? `<h3>Laurels</h3><p>${S.laurels.map(esc).join(' · ')}</p>` : ''}
-        <h3>Souvenirs (${souv.length} of ${Object.keys(SOUVENIRS).length})</h3>${souv.length ? `<div class="journal">${souv.map(v => `<div class="jx"><span class="e">${v.e}</span><b>${esc(v.name)}</b><span class="small">${esc(v.fact)}</span></div>`).join('')}</div>` : '<p class="small">Each town\'s market sells souvenirs from ancient Greece. Collect them all!</p>'}`;
+      return `<p>${G.money[0].toUpperCase() + G.money.slice(1)}: <b>${S.dr}</b>${S.repel > 0 ? ` · Creatures stay away for ${S.repel} more steps` : ''}</p>${rows || '<p class="small">Your bag is empty. Visit a market!</p>'}
+        ${S.laurels.length ? `<h3>${G.id === 'princess' ? 'Crown Jewels' : 'Laurels'}</h3><p>${S.laurels.map(esc).join(' · ')}</p>` : ''}
+        <h3>${G.labels.souvenirs} (${souv.length} of ${Object.keys(SOUVENIRS).length})</h3>${souv.length ? `<div class="journal">${souv.map(v => `<div class="jx"><span class="e">${v.e}</span><b>${esc(v.name)}</b><span class="small">${esc(v.fact)}</span></div>`).join('')}</div>` : '<p class="small">Each town\'s market sells souvenirs from ancient Greece. Collect them all!</p>'}`;
     },
     bind: (p, render) => p.querySelectorAll('[data-use]').forEach(b => b.onclick = async () => {
       const id = b.dataset.use, it = ITEMS[id];
-      if (id === 'pipes') { S.bag.pipes--; S.repel += 100; save(); toast("You play Pan's Pipes. Wild creatures will stay away for 100 steps."); return render(); }
-      if (id === 'honeycake') { if (!S.party.some(m => m.hp > 0 && m.hp < maxHp(m))) { toast('Everyone is already healthy.'); return; } S.bag.honeycake--; S.party.forEach(m => { if (m.hp > 0) m.hp = Math.min(maxHp(m), m.hp + 25); }); save(); toast('Your team shared a honey cake.'); return render(); }
-      const list = S.party.filter(m => id === 'feather' ? m.hp <= 0 : m.hp > 0 && m.hp < maxHp(m));
-      if (!list.length) { toast(id === 'feather' ? 'Nobody has fainted.' : 'Everyone is already healthy.'); return; }
+      const act = it.act;
+      if (act === 'repel') { S.bag[id]--; S.repel += 100; save(); toast(`You used the ${it.name}. Wild creatures will stay away for 100 steps.`); return render(); }
+      if (act === 'healteam') { if (!S.party.some(m => m.hp > 0 && m.hp < maxHp(m))) { toast('Everyone is already healthy.'); return; } S.bag[id]--; S.party.forEach(m => { if (m.hp > 0) m.hp = Math.min(maxHp(m), m.hp + 25); }); save(); toast('Your team shared a honey cake.'); return render(); }
+      const list = S.party.filter(m => act === 'revive' ? m.hp <= 0 : m.hp > 0 && m.hp < maxHp(m));
+      if (!list.length) { toast(act === 'revive' ? 'Nobody needs that right now.' : 'Everyone is already healthy.'); return; }
       const i = await choose(`Use ${it.name} on which creature?`, list.map(m => `${monName(m)} (${m.hp}/${maxHp(m)})`)); if (i < 0) return;
       const m = list[i];
-      if (id === 'ambrosia') m.hp = Math.min(maxHp(m), m.hp + 30); else if (id === 'nectar') m.hp = maxHp(m); else if (id === 'feather') m.hp = Math.ceil(maxHp(m) / 2);
+      if (act === 'heal30') m.hp = Math.min(maxHp(m), m.hp + 30); else if (act === 'healfull') m.hp = maxHp(m); else if (act === 'revive') m.hp = Math.ceil(maxHp(m) / 2);
       S.bag[id]--; blip('lvl'); save(); render();
     }),
   });
 }
 export function journalPanel() {
-  const all = Object.values(SPECIES);
-  return panel('Creature journal', {
+  const all = Object.values(SPECIES).filter(sp => sp.game === G.id && (G.id !== 'princess' || sp.catch > 0));
+  return panel(G.labels.journal, {
     html: () => `<p class="small">${Object.keys(S.caught).length} caught · ${Object.keys(S.seen).length} seen</p><div class="journal">${all.map(sp => S.seen[sp.id] ? `<div class="jx"><span class="e">${sp.e}</span><b>${esc(sp.name)}</b> ${typeTag(sp.type)}<span class="small">${S.caught[sp.id] ? 'Caught' : 'Seen'}</span><span class="small">${esc(sp.myth)}</span></div>` : `<div class="jx no"><span class="e" style="filter:brightness(0) opacity(.4)">${sp.e}</span><b>???</b></div>`).join('')}</div>`,
   });
 }
@@ -139,11 +142,11 @@ export function parentPanel() {
 let menuBar = null;
 export function showMenuBar(on) {
   if (!menuBar) {
-    menuBar = layer('menubar', `<span class="money" id="mbdr"></span><button data-p="team">Team</button><button data-p="bag">Bag</button><button data-p="journal">Journal</button><button data-p="grown">Grown-ups</button><button data-p="save">Save</button><button data-p="players">Players</button>`);
+    menuBar = layer('menubar', `<span class="money" id="mbdr"></span><button data-p="team">${G.labels.team}</button><button data-p="bag">${G.labels.bag}</button><button data-p="journal">${G.labels.journal}</button><button data-p="grown">Grown-ups</button><button data-p="save">Save</button><button data-p="players">Players</button>`);
     const acts = { team: partyPanel, bag: bagPanel, journal: journalPanel, grown: parentPanel, save: async () => { save(); toast('Game saved.'); }, players: async () => { save(); location.reload(); } };
     menuBar.querySelectorAll('button').forEach(b => b.onclick = () => { b.blur(); if (!isBusy()) acts[b.dataset.p](); });
   }
-  if (on) menuBar.querySelector('#mbdr').textContent = `${S.dr} dr · ${S.laurels.length} laurel${S.laurels.length === 1 ? '' : 's'}`;
+  if (on) menuBar.querySelector('#mbdr').textContent = G.id === 'princess' ? `${S.dr} coins · ${S.laurels.length} of 5 jewels` : `${S.dr} dr · ${S.laurels.length} laurel${S.laurels.length === 1 ? '' : 's'}`;
   menuBar.classList.toggle('hide', !on);
 }
 
@@ -159,7 +162,8 @@ export async function mainMenu() {
 export function pickStarter(ids) {
   lock();
   return new Promise(res => {
-    const p = layer('panel', `<div class="ptop"><h2>Choose your first creature</h2></div><div class="pbody"><div class="starters">${ids.map(id => { const sp = SPECIES[id]; return `<button class="pick" data-id="${id}"><span class="e">${sp.e}</span><b>${esc(sp.name)}</b>${typeTag(sp.type)}<span class="small">${esc(sp.myth)}</span></button>`; }).join('')}</div><p class="small">Sea beats Forge, Forge beats Wild, Wild beats Sea.</p></div>`);
+    if (G.readAloud) speak([G.text.pickStarter]);
+    const p = layer('panel', `<div class="ptop"><h2>${G.text.pickStarter}</h2></div><div class="pbody"><div class="starters">${ids.map(id => { const sp = SPECIES[id]; return `<button class="pick" data-id="${id}"><span class="e">${sp.e}</span><b>${esc(sp.name)}</b>${typeTag(sp.type)}<span class="small">${esc(sp.myth)}</span></button>`; }).join('')}</div>${G.typesOn ? '<p class="small">Sea beats Forge, Forge beats Wild, Wild beats Sea.</p>' : ''}</div>`);
     p.querySelectorAll('.pick').forEach(b => b.onclick = () => { p.remove(); unlock(); res(b.dataset.id); });
   });
 }
@@ -169,9 +173,9 @@ export function shop(town, title) {
   const items = Object.entries(ITEMS).filter(([, it]) => sellsHere(it, town));
   const souv = Object.entries(SOUVENIRS).filter(([, v]) => sellsHere(v, town));
   return panel(title || 'Market', {
-    html: () => `<p>You have <b>${S.dr}</b> drachmas. <span class="small">Earn more by spelling correctly. Perfect battles pay a bonus!</span></p>
-      ${items.map(([k, it]) => `<div class="mon"><span class="e">${it.e}</span><div class="mi"><b>${esc(it.name)}</b> <span class="small">${it.price} dr · you have ${S.bag[k] || 0}</span><span class="small">${esc(it.desc)}</span></div><button data-buy="${k}" ${S.dr >= it.price ? '' : 'disabled'}>Buy</button></div>`).join('')}
-      <h3>Souvenirs</h3>${souv.map(([k, v]) => { const own = S.souvenirs.includes(k); return `<div class="mon"><span class="e">${v.e}</span><div class="mi"><b>${esc(v.name)}</b> <span class="small">${v.price} dr</span><span class="small">${own ? esc(v.fact) : 'Buy it to learn its story and add it to your collection.'}</span></div>${own ? '<span class="small">Owned</span>' : `<button data-souv="${k}" ${S.dr >= v.price ? '' : 'disabled'}>Buy</button>`}</div>`; }).join('')}`,
+    html: () => `<p>You have <b>${S.dr}</b> ${G.money}. <span class="small">Earn more by spelling correctly. Perfect battles pay a bonus!</span></p>
+      ${items.map(([k, it]) => `<div class="mon"><span class="e">${it.e}</span><div class="mi"><b>${esc(it.name)}</b> <span class="small">${it.price} ${G.money} · you have ${S.bag[k] || 0}</span><span class="small">${esc(it.desc)}</span></div><button data-buy="${k}" ${S.dr >= it.price ? '' : 'disabled'}>Buy</button></div>`).join('')}
+      <h3>${G.labels.souvenirs}</h3>${souv.map(([k, v]) => { const own = S.souvenirs.includes(k); return `<div class="mon"><span class="e">${v.e}</span><div class="mi"><b>${esc(v.name)}</b> <span class="small">${v.price} ${G.money}</span><span class="small">${own ? esc(v.fact) : 'Buy it to learn its story and add it to your collection.'}</span></div>${own ? '<span class="small">Owned</span>' : `<button data-souv="${k}" ${S.dr >= v.price ? '' : 'disabled'}>Buy</button>`}</div>`; }).join('')}`,
     bind: (p, render) => {
       p.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => { const it = ITEMS[b.dataset.buy]; if (S.dr < it.price) return; S.dr -= it.price; S.bag[b.dataset.buy] = (S.bag[b.dataset.buy] || 0) + 1; blip('catch'); save(); render(); });
       p.querySelectorAll('[data-souv]').forEach(b => b.onclick = () => { const v = SOUVENIRS[b.dataset.souv]; if (S.dr < v.price || S.souvenirs.includes(b.dataset.souv)) return; S.dr -= v.price; S.souvenirs.push(b.dataset.souv); blip('lvl'); save(); render(); toast(`${v.name} added to your souvenirs!`); });
@@ -213,7 +217,6 @@ export function titleScreen() {
     };
     const play = id => {
       const pr = selectProfile(id);
-      if (pr.game === 'princess') { location.href = `princess/index.html?p=${encodeURIComponent(id)}`; return; }
       p.remove(); res({ profile: pr, mode: hasSave() ? 'continue' : 'new' });
     };
     const addForm = () => {
@@ -252,6 +255,15 @@ export function titleScreen() {
       draw();
     };
     home();
+  });
+}
+// Princess look picker for a new princess game; resolves with the chosen skin tone (0-5).
+export function pickTone(name) {
+  lock();
+  return new Promise(res => {
+    speak([`Hello, Princess ${name}! Which princess are you?`]);
+    const p = layer('panel title', `<div class="hero wide"><div class="sub">Which princess are you?</div><div class="tones">${['👸🏻', '👸🏼', '👸', '👸🏽', '👸🏾', '👸🏿'].map((t, i) => `<button data-t="${i}" aria-label="Princess ${i + 1}">${t}</button>`).join('')}</div></div>`);
+    p.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { p.remove(); unlock(); res(+b.dataset.t); });
   });
 }
 export { speak };

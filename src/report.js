@@ -1,7 +1,7 @@
 // Parent progress report. Reads the save from this browser, or from a pasted save code.
 import { WORDS, PAT, setGrade, BANKS } from './data/words.js';
 import { SPECIES } from './data/creatures.js';
-import { SOUVENIRS } from './data/items.js';
+import { SOUVENIRS, useItems } from './data/items.js';
 
 const KEY = 'spellbound-olympus-v1';
 const app = document.getElementById('app');
@@ -14,8 +14,8 @@ const short = k => `${MONTHS.at(+k.slice(5, 7) - 1)} ${+k.slice(8)}`;
 function decode(code) { return JSON.parse(decodeURIComponent(escape(atob(code.trim())))); }
 // Spellbound players saved in this browser (Princess Spell Quest has its own Grown-ups' corner).
 function players() {
-  let list = []; try { list = JSON.parse(localStorage.getItem('spellbound-profiles') || '[]').filter(p => p.game === 'olympus'); } catch (e) {}
-  return list.map(p => { try { const raw = localStorage.getItem(`${KEY}:${p.id}`); return raw ? { ...p, save: JSON.parse(raw) } : null; } catch (e) { return null; } }).filter(Boolean);
+  let list = []; try { list = JSON.parse(localStorage.getItem('spellbound-profiles') || '[]').filter(p => p.game === 'olympus' || p.game === 'princess'); } catch (e) {}
+  return list.map(p => { try { const raw = localStorage.getItem(`${KEY}:${p.id}`) || null; return raw ? { ...p, save: JSON.parse(raw) } : null; } catch (e) { return null; } }).filter(Boolean);
 }
 let current = null;
 function fromBrowser() {
@@ -62,7 +62,7 @@ function lineChart(el, rows, { max, fmt, color }) {
 }
 
 function render(S) {
-  setGrade(S.grade || 6);
+  setGrade(S.game === 'princess' ? 0 : (S.grade || 6)); useItems(S.game || 'olympus');
   const st = S.st || {}, days = st.days || {}, words = S.words || {};
   // Older saves only kept typing speed by day; use it where the daily record is missing.
   for (const l of st.log || []) if (!days[l.d]) days[l.d] = { a: l.n, ok: 0, near: 0, miss: 0, hint: 0, ch: 0, ms: 0, min: 0, speedOnly: l.c / l.n };
@@ -81,7 +81,7 @@ function render(S) {
   const focus = patRows.filter(p => p.a >= 5 && p.acc < 0.85).slice(0, 2);
   const trouble = entries.filter(([, r]) => (r.x || 0) + (r.n || 0) > 0).map(([w, r]) => ({ w, r, score: (r.x || 0) + (r.n || 0) * 0.5 - r.ok * 0.3 })).sort((a, b) => b.score - a.score).slice(0, 15);
   const tiers = [1, 2, 3, 4, 5].map(t => { const all = WORDS.filter(x => x.t === t); return { t, all: all.length, seen: all.filter(x => words[x.w]?.a).length, solid: all.filter(x => words[x.w]?.b >= 3).length }; });
-  const tierName = (S.grade || 6) === 3
+  const tierName = S.game === 'princess' ? { 1: 'Level 1 (two-letter words)', 2: 'Level 2 (three-letter words, sight words)', 3: 'Level 3 (blends, sh/ch/th, long vowels)', 4: 'Level 4 (longer words)', 5: 'Level 5' } : (S.grade || 6) === 3
     ? { 1: 'Level 1 (2nd-grade review)', 2: 'Level 2 (3rd grade)', 3: 'Level 3 (harder 3rd grade)', 4: 'Level 4 (3rd-grade challenge)', 5: 'Level 5 (4th-grade stretch)' }
     : { 1: 'Level 1 (easier 6th grade)', 2: 'Level 2 (6th grade)', 3: 'Level 3 (harder 6th grade)', 4: 'Level 4 (6th-grade challenge)', 5: 'Level 5 (7th–8th grade stretch)' };
   const ps = players();
@@ -93,7 +93,7 @@ function render(S) {
   app.innerHTML = `
     ${ps.length > 1 ? `<div class="bar noprint" style="margin:0 0 14px"><span class="note">Player:</span>${ps.map(p => `<button class="${p.id === current ? 'primary' : ''}" data-player="${p.id}">${esc(p.name)}</button>`).join('')}</div>` : ''}
     <h1>${esc(S.name)}'s progress report</h1>
-    <p class="sub">Spellbound: Legends of Olympus · ${BANKS[S.grade || 6].label} words · as of ${new Date().toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}${S.started ? ` · playing since ${short(S.started)}` : ''}</p>
+    <p class="sub">${S.game === 'princess' ? 'Princess Spell Quest' : 'Spellbound: Legends of Olympus'} · ${BANKS[S.game === 'princess' ? 0 : (S.grade || 6)].label} words · as of ${new Date().toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' })}${S.started ? ` · playing since ${short(S.started)}` : ''}</p>
     <p class="lead">${lead}</p>
     <div class="kpis">
       <div class="kpi"><b>${accNow ?? '–'}${accNow != null ? '%' : ''}</b>right on first try, last 7 days ${delta(accNow, accPrev, ' points')}</div>
@@ -127,8 +127,8 @@ function render(S) {
 
     <h2>In the game</h2>
     <table><tbody>
-      <tr><td>Laurels earned</td><td class="n">${(S.laurels || []).length ? S.laurels.map(esc).join(', ') : 'None yet'}</td></tr>
-      <tr><td>Creatures caught</td><td class="n">${Object.keys(S.caught || {}).length} of ${Object.keys(SPECIES).length}</td></tr>
+      <tr><td>${S.game === 'princess' ? 'Crown jewels' : 'Laurels earned'}</td><td class="n">${(S.laurels || []).length ? S.laurels.map(esc).join(', ') : 'None yet'}</td></tr>
+      <tr><td>${S.game === 'princess' ? 'Friends made' : 'Creatures caught'}</td><td class="n">${Object.keys(S.caught || {}).length} of ${Object.values(SPECIES).filter(sp => sp.game === (S.game || 'olympus') && sp.catch > 0).length}</td></tr>
       <tr><td>Souvenirs collected</td><td class="n">${(S.souvenirs || []).length} of ${Object.keys(SOUVENIRS).length}</td></tr>
       <tr><td>Best streak of correct words</td><td class="n">${st.best || 0}</td></tr>
       <tr><td>Hints used (Owl's Eye) · second tries (Muse's Quill)</td><td class="n">${st.hints || 0} · ${st.retries || 0}</td></tr>

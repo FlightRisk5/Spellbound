@@ -16,18 +16,19 @@ export const TILES = {
   'C': { name: 'column' }, 'R': { name: 'rock' }, 'F': { name: 'fence' }, 'S': { name: 'sign' },
   'W': { name: 'iwall' }, 'c': { name: 'counter' }, 'A': { name: 'statue' }, 'h': { name: 'shelf' },
   'B': { name: 'boulder' },
+  'm': { name: 'mushroom' }, 'K': { name: 'stonewall' }, 'f': { name: 'fountain' }, 'p': { name: 'lilypad' },
 };
 export const TILE_ORDER = Object.keys(TILES);
 
-function grid(w, h, fill) { return Array.from({ length: h }, () => Array(w).fill(fill)); }
-function rect(g, x, y, w, h, c) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) g[j][i] = c; }
-function border(g, c) { const h = g.length, w = g[0].length; rect(g, 0, 0, w, 1, c); rect(g, 0, h - 1, w, 1, c); rect(g, 0, 0, 1, h, c); rect(g, w - 1, 0, 1, h, c); }
-function set(g, x, y, c) { g[y][x] = c; }
+export function grid(w, h, fill) { return Array.from({ length: h }, () => Array(w).fill(fill)); }
+export function rect(g, x, y, w, h, c) { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) g[j][i] = c; }
+export function border(g, c) { const h = g.length, w = g[0].length; rect(g, 0, 0, w, 1, c); rect(g, 0, h - 1, w, 1, c); rect(g, 0, 0, 1, h, c); rect(g, w - 1, 0, 1, h, c); }
+export function set(g, x, y, c) { g[y][x] = c; }
 // A building: roof rows on top, then a wall row with a door.
-function building(g, x, y, w, h, doorX, wall = '#') { rect(g, x, y, w, h - 1, '^'); rect(g, x, y + h - 1, w, 1, wall); if (doorX != null) set(g, doorX, y + h - 1, 'D'); }
+export function building(g, x, y, w, h, doorX, wall = '#') { rect(g, x, y, w, h - 1, '^'); rect(g, x, y + h - 1, w, 1, wall); if (doorX != null) set(g, doorX, y + h - 1, 'D'); }
 // A room: walls around, floor inside, exit mat in the middle of the bottom wall.
-function room(w, h) { const g = grid(w, h, '_'); border(g, 'W'); rect(g, 1, 0, w - 2, 2, 'W'); const ex = Math.floor(w / 2); set(g, ex, h - 1, 'x'); return { g, ex }; }
-const done = g => g.map(r => r.join(''));
+export function room(w, h) { const g = grid(w, h, '_'); border(g, 'W'); rect(g, 1, 0, w - 2, 2, 'W'); const ex = Math.floor(w / 2); set(g, ex, h - 1, 'x'); return { g, ex }; }
+export const done = g => g.map(r => r.join(''));
 
 // ---------------------------------------------------------------- Athens
 function athens() {
@@ -99,7 +100,7 @@ function home() {
     npcs: [{ id: 'mom', x: 2, y: 4, look: 'mom', dir: 'right', script: 'mom' }] };
 }
 // Markets and shrines look the same in every town; `back` is where the door leads outside.
-function market(name, region, back, town) {
+export function market(name, region, back, town) {
   const { g, ex } = room(9, 8);
   rect(g, 2, 3, 5, 1, 'c'); rect(g, 1, 2, 1, 1, 'h'); rect(g, 7, 2, 1, 1, 'h');
   return { name, region, town, bg: 'athens', indoor: true, grid: done(g),
@@ -279,7 +280,7 @@ function apollo() {
     ] };
 }
 
-export const MAPS = {
+export const OLYMPUS_MAPS = {
   athens: athens(), temple: temple(), home: home(), stoa: stoa(), marathon: marathon(),
   market: market('Agora Market', 1, { to: 'athens', tx: 6, ty: 12 }, 'athens'),
   shrine: shrine('Shrine of Asclepius', 1, { to: 'athens', tx: 23, ty: 12 }),
@@ -289,3 +290,6 @@ export const MAPS = {
   market_d: market('Delphi Market', 3, { to: 'delphi', tx: 6, ty: 15 }, 'delphi'),
   shrine_d: shrine('Delphi Shrine', 3, { to: 'delphi', tx: 21, ty: 12 }),
 };
+
+// The maps in use; game.js swaps these when a player starts the other game.
+export const MAPS = { ...OLYMPUS_MAPS };

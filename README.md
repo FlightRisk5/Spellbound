@@ -12,6 +12,10 @@ Controls: arrow keys or WASD to walk, Space or Enter to talk, Esc for the menu. 
 
 The start screen asks "Who's playing?". Each player has their own save, a game (Spellbound or Princess Spell Quest) and, for Spellbound, a spelling level (3rd or 6th grade). Saves from before profiles existed become the first player automatically. `report.html` has a player switcher.
 
+## Princess Spell Quest
+
+Princess players now get a full adventure on the same engine: Rosewood Castle, Bluebell Meadow, Mushroom Hollow, Sparkle Lake, Whispering Woods and Thornwood Castle. They spell by tapping letter tiles (kindergarten words, with picture hints), every line is read aloud, grumpy forest friends can be befriended with friendship ribbons, and five bosses each hold a Crown Jewel. The older one-page version is still at `princess/index.html`.
+
 ## What's in this version
 
 **Shops and progress report (new):** every town's market sells more (Nectar, Owl's Eye hints, Phoenix Feathers, Runner's Sandals, Pan's Pipes, Golden Scrolls, Muse's Quill, Honey Cakes) plus collectible souvenirs with history facts. Drachmas come from spelling correctly, with a bonus for perfect battles. `report.html` is a printable progress report for parents: accuracy and typing speed by day, week-over-week changes, weakest spelling patterns, trouble words and mastered words.
@@ -32,7 +36,9 @@ The start screen asks "Who's playing?". Each player has their own save, a game (
 - `index.html` – page and styles
 - `lib/phaser.min.js` – Phaser 3.90 game engine (MIT license)
 - `src/main.js` – start screen and game start
-- `princess/index.html` – Princess Spell Quest (kindergarten), one self-contained page
+- `src/game.js` – the two games' settings (maps, items, words, text, spelling input)
+- `src/data/princessMaps.js` – the princess world
+- `princess/index.html` – the original one-page Princess Spell Quest
 - `src/data/` – words, creatures and maps (edit these to add content)
 - `src/engine/` – save state, spelling engine, speech
 - `src/ui/` – dialog, menus and the battle screen (HTML over the game canvas)

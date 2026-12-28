@@ -1,5 +1,6 @@
 // Game state, saving and creature helpers.
 import { SPECIES, hpAt, atkAt, xpNeed } from '../data/creatures.js';
+import { ALL_ITEM_IDS } from '../data/items.js';
 
 // ---- player profiles: each player has a name, a game and a grade level, and their own save.
 const LEGACY = 'spellbound-olympus-v1', PKEY = 'spellbound-profiles';
@@ -30,10 +31,10 @@ export function removeProfile(id) {
 export function selectProfile(id) { profile = profiles().find(p => p.id === id) || null; KEY = profile ? saveKey(id) : LEGACY; return profile; }
 export function lastPlayed(id) { try { const raw = localStorage.getItem(saveKey(id)) || localStorage.getItem('princess-spell-v1:' + id); return raw ? JSON.parse(raw).t || 0 : 0; } catch (e) { return 0; } }
 
-export function freshState(name, grade = 6) {
+export function freshState(name, grade = 6, game = 'olympus') {
   return {
-    v: 1, name, grade, flags: {}, map: 'home', x: 6, y: 4, dir: 'down',
-    party: [], box: [], bag: { ambrosia: 2, nectar: 0, scroll: 0, owleye: 0, feather: 0, sandals: 0, pipes: 0, goldscroll: 0, quill: 0, honeycake: 0 },
+    v: 1, name, grade, game, tone: 0, flags: {}, map: 'home', x: 6, y: 4, dir: 'down',
+    party: [], box: [], bag: Object.fromEntries(ALL_ITEM_IDS.map(k => [k, 0])),
     souvenirs: [], repel: 0, dr: 150, laurels: [], started: new Date().toISOString().slice(0, 10),
     words: {}, lines: {}, turn: 0,
     // st.days: one record per day, for the progress report
@@ -45,7 +46,7 @@ export function setState(s) { S = s; }
 export function hasSave() { try { return !!localStorage.getItem(KEY); } catch (e) { return false; } }
 // Fill in anything an older save is missing, so saves from earlier versions keep working.
 export function migrate(s) {
-  const f = freshState(s.name, s.grade || (profile && profile.grade) || 6);
+  const f = freshState(s.name, s.grade ?? (profile && profile.grade) ?? 6, s.game || (profile && profile.game) || 'olympus');
   for (const k in f) if (s[k] === undefined) s[k] = f[k];
   s.bag = Object.assign(f.bag, s.bag); s.st = Object.assign(f.st, s.st);
   return s;

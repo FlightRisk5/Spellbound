@@ -6,6 +6,7 @@ export const PAT = {
   short: 'Short vowels', silente: 'Silent e (magic e)', blend: 'Blends (st, fr, gr...)', dig: 'sh / ch / th / wh / ck',
   rctl: 'ar / or / er / ir / ur', vteam: 'Vowel teams (ai, ee, oa...)', plural: 'Plurals (-s / -es)', compound: 'Compound words',
   contr: 'Contractions', sight: 'Tricky sight words', igh: '-igh words',
+  two: 'Two-letter words', a: 'Short a (cat)', e: 'Short e (bed)', i: 'Short i (pig)', o: 'Short o (dog)', u: 'Short u (sun)', long: 'Long vowels (tree, moon)',
   ie: 'ie / ei', silent: 'Silent letters', gh: 'gh and ph', dbl: 'Double letters', sfx: 'Adding -ed / -ing',
   schwa: 'Hidden vowels', homo: 'Sound-alikes', tion: '-tion / -sion', ous: '-ous endings', able: '-able / -ible',
   ance: '-ance / -ence / -ant / -ent', pre: 'Prefixes', ly: '-ly / -ful',
@@ -101,10 +102,30 @@ const LINES3 = [
   ['Their ship sailed at night.', 3], ['We caught a fish at the beach.', 3],
 ];
 
-const mk = raw => raw.map(([w, t, p, s]) => ({ w, t, p, s }));
+// ---------------------------------------------------------------- kindergarten (Princess Spell Quest)
+// The 5th field is a picture hint.
+const RAW0 = [
+  ['up',1,'two','The bird flew up.'],['go',1,'two','Let us go to the park.'],['me',1,'two','Can you see me?'],['is',1,'two','The sky is blue.'],['it',1,'two','Pick it up.'],['in',1,'two','The cat is in the box.'],['at',1,'two','Look at the moon.'],['an',1,'two','I ate an apple.'],['my',1,'two','This is my hat.'],['we',1,'two','We like to play.'],['no',1,'two','No, thank you.'],['on',1,'two','The hat is on my head.'],['to',1,'two','We walk to the castle.'],['he',1,'two','He can run fast.'],['am',1,'two','I am happy.'],['so',1,'two','You are so kind.'],
+  ['cat',2,'a','The cat is soft.','🐱'],['hat',2,'a','I wear a hat.','👒'],['bat',2,'a','The bat can fly.','🦇'],['map',2,'a','We read the map.','🗺️'],['van',2,'a','The van is big.','🚐'],['jam',2,'a','I like jam on toast.'],['ran',2,'a','The dog ran home.'],['dad',2,'a','My dad is tall.'],
+  ['bed',2,'e','I sleep in my bed.','🛏️'],['hen',2,'e','The hen has eggs.','🐔'],['web',2,'e','The spider made a web.','🕸️'],['red',2,'e','The apple is red.','🍎'],['pen',2,'e','I write with a pen.','🖊️'],['ten',2,'e','I have ten toes.','🔟'],['wet',2,'e','The grass is wet.'],
+  ['pig',2,'i','The pig rolls in mud.','🐷'],['big',2,'i','The bear is big.'],['six',2,'i','I am six years old.'],['sit',2,'i','Sit on the rug.'],['zip',2,'i','Zip up your coat.'],['lip',2,'i','I bit my lip.','👄'],
+  ['dog',2,'o','The dog wags its tail.','🐶'],['fox',2,'o','The fox is orange.','🦊'],['box',2,'o','The toy is in the box.','📦'],['hop',2,'o','Bunnies hop.','🐇'],['hot',2,'o','The sun is hot.','🔥'],['mom',2,'o','I love my mom.'],['top',2,'o','Spin the top.'],
+  ['sun',2,'u','The sun is bright.','☀️'],['bug',2,'u','A bug is on the leaf.','🐛'],['cup',2,'u','Drink from the cup.','🥤'],['bus',2,'u','We ride the bus.','🚌'],['mud',2,'u','The boots have mud on them.'],['run',2,'u','I can run fast.','🏃'],['fun',2,'u','The party is fun.'],
+  ['the',2,'sight','The frog jumps.'],['and',2,'sight','I like cats and dogs.'],['see',2,'sight','I see a bird.','👀'],['can',2,'sight','I can swim.'],['you',2,'sight','I like you.'],['yes',2,'sight','Yes, please.'],['not',2,'sight','It is not cold.'],['get',2,'sight','Go get the ball.'],['did',2,'sight','I did it!'],
+  ['frog',3,'blend','The frog can jump.','🐸'],['crab',3,'blend','The crab walks sideways.','🦀'],['star',3,'blend','I see a star.','⭐'],['flag',3,'blend','The flag waves.','🚩'],['drum',3,'blend','Bang the drum.','🥁'],['sled',3,'blend','We ride the sled.','🛷'],['jump',3,'blend','Jump up high!'],['swim',3,'blend','Fish swim in the pond.','🏊'],['hand',3,'blend','Raise your hand.','✋'],['nest',3,'blend','The bird sits in the nest.'],['milk',3,'blend','I drink milk.','🥛'],
+  ['fish',3,'dig','The fish is gold.','🐟'],['ship',3,'dig','The ship sails away.','🚢'],['duck',3,'dig','The duck says quack.','🦆'],['shop',3,'dig','We go to the shop.'],['chin',3,'dig','I rub my chin.'],['moth',3,'dig','A moth flies to the light.'],['sock',3,'dig','I lost my sock.','🧦'],['bath',3,'dig','I take a bath.','🛁'],
+  ['tree',3,'long','The tree is tall.','🌳'],['moon',3,'long','The moon is round.','🌙'],['bee',3,'long','The bee makes honey.','🐝'],['feet',3,'long','I have two feet.','🦶'],['boat',3,'long','The boat floats.','⛵'],['rain',3,'long','Rain makes puddles.','🌧️'],
+  ['like',3,'sight','I like to read.'],['look',3,'sight','Look at the bird!'],['play',3,'sight','Let us play.'],['said',3,'sight','She said hello.'],['here',3,'sight','Come here, please.'],['come',3,'sight','Come and see.'],['with',3,'sight','Play with me.'],['what',3,'sight','What is that?'],
+  ['queen',4,'long','The queen wears a crown.','👑'],['green',4,'long','The grass is green.'],['sheep',4,'long','The sheep says baa.','🐑'],['sleep',4,'long','Owls sleep in the day.','😴'],['train',4,'long','The train goes choo choo.','🚂'],['snail',4,'long','The snail is slow.','🐌'],
+  ['crown',4,'blend','The princess has a crown.','👑'],['plant',4,'blend','We plant a seed.','🌱'],['stamp',4,'blend','Put a stamp on it.'],['skunk',4,'blend','The skunk has a white stripe.','🦨'],['brush',4,'dig','I brush my hair.','🪥'],['chick',4,'dig','The chick says peep.','🐥'],['shell',4,'dig','I found a shell.','🐚'],['three',4,'dig','I see three ducks.'],
+  ['happy',4,'sight','I am so happy!','😊'],['funny',4,'sight','The clown is funny.','🤡'],['little',4,'sight','The mouse is little.','🐭'],['where',4,'sight','Where is my shoe?'],
+];
+
+const mk = raw => raw.map(([w, t, p, s, e]) => ({ w, t, p, s, e: e || '' }));
 export const BANKS = {
   6: { label: '6th grade', words: mk(RAW6), lines: LINES6.map(([s, t]) => ({ s, t })), focus: {} },
   // Trials swap in a pattern that fits the grade: Athena's ie/ei hall teaches vowel teams for 3rd grade.
+  0: { label: 'Kindergarten', words: mk(RAW0), lines: [], focus: {} },
   3: { label: '3rd grade', words: mk(RAW3), lines: LINES3.map(([s, t]) => ({ s, t })), focus: { ie: 'vteam' } },
 };
 export const GRADES = [3, 6];

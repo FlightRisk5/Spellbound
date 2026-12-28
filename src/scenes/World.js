@@ -4,6 +4,7 @@ import { T, drawTiles, drawChar, LOOK_KEYS, DIRS } from './art.js';
 import { S, save, flag, healAll, makeMon, lead } from '../engine/state.js';
 import { rivalStarter, formAt } from '../data/creatures.js';
 import { focusFor } from '../data/words.js';
+import { G } from '../game.js';
 import { isBusy, say, toast, mainMenu, lesson, lock, unlock, showMenuBar } from '../ui/ui.js';
 import { battle } from '../ui/battle.js';
 import { SCRIPTS } from './scripts.js';
@@ -41,11 +42,13 @@ export class World extends Phaser.Scene {
     this.grid.forEach((row, j) => [...row].forEach((ch, i) => ctx.drawImage(src, TILE_ORDER.indexOf(ch) * T, 0, T, T, i * T, j * T, T, T)));
     tex.refresh();
     this.mapImg = this.add.image(0, 0, 'map').setOrigin(0).setDepth(0);
-    this.npcSprites = m.npcs.map(n => { const s = this.add.image(n.x * T + 16, n.y * T + 16, `${n.look}-${n.dir}`).setDepth(n.y); s.npc = n; return s; });
+    // Monsters show as their emoji; people use drawn sprites.
+    this.npcSprites = m.npcs.map(n => { const s = n.emoji ? this.add.text(n.x * T + 16, n.y * T + 14, n.emoji, { fontSize: '26px' }).setOrigin(0.5).setDepth(n.y) : this.add.image(n.x * T + 16, n.y * T + 16, `${n.look}-${n.dir}`).setDepth(n.y); s.npc = n; return s; });
     this.refreshNpcs();
     S.map = name; S.x = x; S.y = y; S.dir = dir;
     if (m.shrine) S.lastShrine = { map: name, x: 4, y: 6 };
-    this.player = this.add.image(x * T + 16, y * T + 16, `hero-${dir}`).setDepth(y + 0.5);
+    this.hero = G.heroLook(S);
+    this.player = this.add.image(x * T + 16, y * T + 16, `${this.hero}-${dir}`).setDepth(y + 0.5);
     const cam = this.cameras.main, vw = cam.width, vh = cam.height, mw = W * T, mh = H * T;
     cam.setBackgroundColor(m.indoor ? '#2a1d14' : '#3e6b35');
     cam.setBounds(mw < vw ? -(vw - mw) / 2 : 0, mh < vh ? -(vh - mh) / 2 : 0, Math.max(vw, mw), Math.max(vh, mh));
@@ -80,7 +83,7 @@ export class World extends Phaser.Scene {
   }
   async run(p) { this.busy = true; try { await p; } finally { this.busy = false; this.refreshNpcs(); } }
 
-  face(dir) { S.dir = dir; this.player.setTexture(`hero-${dir}`); }
+  face(dir) { S.dir = dir; this.player.setTexture(`${this.hero}-${dir}`); }
   step(dir) {
     this.face(dir);
     const [dx, dy] = DV[dir], nx = S.x + dx, ny = S.y + dy;
@@ -111,7 +114,7 @@ export class World extends Phaser.Scene {
     const sign = this.map.signs.find(s => s.x === fx && s.y === fy);
     if (sign) this.run(sign.scroll ? lesson(focusFor(sign.scroll)) : say(sign.alt && flag(sign.alt.flag) ? sign.alt.text : sign.text));
   }
-  turnNpc(npc, dir) { const s = this.npcSprites.find(s => s.npc === npc); if (s) s.setTexture(`${npc.look}-${dir}`); }
+  turnNpc(npc, dir) { const s = this.npcSprites.find(s => s.npc === npc); if (s && s.setTexture) s.setTexture(`${npc.look}-${dir}`); }
   async talk(npc) {
     this.turnNpc(npc, OPP[S.dir]);
     if (npc.trainer) { if (S.defeated[npc.id]) await say(npc.trainer.after, npc.trainer.name); else await this.trainerBattle(npc); }
@@ -146,8 +149,8 @@ export class World extends Phaser.Scene {
     const foes = t.team.map(([sp, l]) => makeMon(formAt(sp === '$rival' ? rivalStarter(S.starter) : sp, l), l));
     const res = await battle({ wild: false, foes, trainer: t, bg: this.map.bg, region: this.map.region, focus: this.map.focus });
     if (res === 'win') {
-      S.defeated[n.id] = true; S.dr += t.reward; if (t.flag) S.flags[t.flag] = true; save();
-      await say([`You beat ${t.name}! You got ${t.reward} drachmas.`]); await say(t.after, t.name);
+      S.defeated[n.id] = true; S.dr += t.reward; if (t.flag) S.flags[t.flag] = true; if (t.laurel && !S.laurels.includes(t.laurel)) S.laurels.push(t.laurel); save();
+      await say([`You beat ${t.name}! You got ${t.reward} ${G.money}.`]); await say(t.after, t.name);
       this.refreshNpcs();
     } else await this.whiteout();
   }
