@@ -62,6 +62,18 @@ export const SPECIES = Object.fromEntries([
   S('castalia', 'Castalian Naiad', 'sea', '🧜', 44, 15, 16, 0.5, 'Guardian of the sacred spring at Delphi.'),
   S('sphinxkit', 'Sphinx Kit', 'earth', '🐈', 33, 13, 12, 0.5, 'The sphinx of Greek myth had a lion\'s body and wings, and asked travelers a famous riddle.', ['sphinx', 24]),
   S('sphinx', 'Sphinx', 'earth', '🐆', 48, 16, 18, 0.35, 'Answer its riddle correctly, and it lets you pass.'),
+  // Chapter 3: Gulf Road, Corinth, the Arcadian Pass and Sparta
+  S('tritonling', 'Tritonling', 'sea', '🐬', 33, 13, 11, 0.8, 'In myth, Triton was a son of Poseidon. He blew into a big conch shell to calm the waves or stir them up.', ['triton', 26]),
+  S('triton', 'Triton', 'sea', '🐚', 47, 16, 17, 0.45, 'One blast on its conch shell can be heard across the whole gulf.'),
+  S('pegafoal', 'Pegasus Foal', 'sky', '🪽', 32, 14, 13, 0.5, 'In myth, the hero Bellerophon tamed the winged horse Pegasus at a spring in Corinth. Corinth put Pegasus on its silver coins.', ['pegasus', 28]),
+  S('pegasus', 'Pegasus', 'sky', '🦄', 48, 17, 19, 0.3, 'Legend says Zeus turned Pegasus into a group of stars. You can still find it in the night sky.'),
+  S('boarlet', 'Boarlet', 'earth', '🐗', 35, 13, 11, 0.8, 'In myth, a giant boar lived on Mount Erymanthos in Arcadia. Catching it alive was one of the labors of Heracles.', ['erymanthian', 28]),
+  S('erymanthian', 'Erymanthian Boar', 'earth', '🐗', 50, 17, 18, 0.4, 'Heracles chased it into deep snow until it was too tired to run.'),
+  S('stymphchick', 'Stymphalian Chick', 'forge', '🐥', 31, 14, 11, 0.8, 'In myth, birds with bronze feathers lived around Lake Stymphalia. Heracles scared them off with a bronze rattle.', ['stymphalian', 26]),
+  S('stymphalian', 'Stymphalian Bird', 'forge', '🦅', 45, 17, 17, 0.45, 'Its bronze feathers clang like cymbals when it flies.'),
+  S('goldhind', 'Golden Hind', 'wild', '🦌', 40, 15, 16, 0.35, 'In myth, the Ceryneian Hind was a deer with golden antlers, sacred to the goddess Artemis. Heracles chased it for a whole year.'),
+  S('laconpup', 'Laconian Pup', 'wild', '🐕', 34, 13, 11, 0.8, 'This one is real history! Laconian hounds were hunting dogs from the land around Sparta. Ancient writers praised their speed and sharp noses.', ['laconhound', 26]),
+  S('laconhound', 'Laconian Hound', 'wild', '🐕‍🦺', 48, 16, 17, 0.45, 'Fast, loyal and never gives up the chase.'),
 ].map(s => [s.id, s]));
 
 Object.values(SPECIES).forEach(sp => { sp.game = 'olympus'; });

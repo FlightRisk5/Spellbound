@@ -96,10 +96,18 @@ const LINES6 = [
   ['the owl of Athens', 1], ['a field of olive trees', 1], ['their shields were bright', 1], ['we caught a satyr', 1],
   ['I believe you will receive a prize.', 2], ['The weather was different on Wednesday.', 2], ['Our neighbor found an ancient map.', 2],
   ['It is necessary to pay attention.', 3], ['A fierce wind blew through the ancient temple.', 3], ['The mischievous satyr caused an explosion.', 3],
+  ['a ship in the gulf', 1], ['the queen of Sparta', 1], ['we walked through the field', 1], ['their friend was famous', 1], ['I thought I heard a raven', 1],
+  ['The beginning of the trail was dangerous.', 2], ['Our neighbor is traveling to Corinth tomorrow.', 2], ['They\'re probably at the library.', 2],
+  ['A mysterious light appeared on the island.', 2], ['Whose shield is different from the others?', 2], ['The weather on the mountain was terrible.', 2],
+  ['A courageous runner carried the message immediately.', 3], ['The government of Sparta was separate from that of Athens.', 3],
+  ['Spartan soldiers marched to the rhythm of flute music, especially before a battle.', 3], ['Sparta was unusual because it had two kings at the same time.', 3], ['Gorgo noticed the difference in the wax tablet.', 3], ['The committee met on a special occasion.', 3],
 ];
 const LINES3 = [
   ['the owl can see', 1], ['a boat on the sea', 1], ['we ate cake', 1], ['the brave knight', 2], ['I can see two stars.', 2], ['The rain fell on the road.', 2],
   ['Their ship sailed at night.', 3], ['We caught a fish at the beach.', 3],
+  ['a fish in the sea', 1], ['the goat ran up the hill', 1], ['my friend can swim', 1], ['the queen had a shield', 1],
+  ['The ship sailed to the island.', 2], ['We saw a horse with wings.', 2], ['The boat came back to the shore.', 2], ['A wild boar ran past the tree.', 2],
+  ['Their boat was by the beach.', 3], ['We heard the whistle at night.', 3], ['I knew the answer to the riddle.', 3], ['The brave girl won the race.', 3],
 ];
 
 // ---------------------------------------------------------------- kindergarten (Princess Spell Quest)
@@ -202,11 +210,11 @@ export const gradeLabel = g => ord(g);
 // Each grade: level 1 reviews the grade below, levels 2-4 are the grade itself, level 5 stretches into the next grade.
 // Trials swap in a pattern that fits the grade: Athena's ie/ei hall teaches long vowels or vowel teams in the early grades.
 export const BANKS = {
-  0: { words: K, lines: [], focus: { ie: 'long' }, tierNames: ['Two-letter words', 'Three-letter and sight words', 'Blends, sh/ch/th, long vowels', 'Longer words', ''] },
-  1: { words: bank([tier(K, 2), tier(K, 3), [...tier(K, 4), ...N1e], N1h, [...tier(G3, 1), ...N2e]]), lines: [], focus: { ie: 'long' } },
-  2: { words: bank([[...N1e, ...N1h], tier(G3, 1), N2e, N2h, tier(G3, 2)]), lines: [], focus: { ie: 'vteam' } },
-  3: { words: G3, lines: LINES3.map(([s, t]) => ({ s, t })), focus: { ie: 'vteam' } },
-  4: { words: bank([tier(G3, 3), [...tier(G3, 4), ...tier(G3, 5)], N4e, N4h, tier(G6, 1)]), lines: LINES3.map(([s, t]) => ({ s, t })), focus: {} },
+  0: { words: K, lines: [], focus: { ie: 'long', dbl: 'blend' }, tierNames: ['Two-letter words', 'Three-letter and sight words', 'Blends, sh/ch/th, long vowels', 'Longer words', ''] },
+  1: { words: bank([tier(K, 2), tier(K, 3), [...tier(K, 4), ...N1e], N1h, [...tier(G3, 1), ...N2e]]), lines: [], focus: { ie: 'long', dbl: 'dig' } },
+  2: { words: bank([[...N1e, ...N1h], tier(G3, 1), N2e, N2h, tier(G3, 2)]), lines: [], focus: { ie: 'vteam', dbl: 'dig' } },
+  3: { words: G3, lines: LINES3.map(([s, t]) => ({ s, t })), focus: { ie: 'vteam', dbl: 'dig' } },
+  4: { words: bank([tier(G3, 3), [...tier(G3, 4), ...tier(G3, 5)], N4e, N4h, tier(G6, 1)]), lines: LINES3.map(([s, t]) => ({ s, t })), focus: { dbl: 'sfx' } },
   5: { words: bank([[...N4e, ...N4h], tier(G6, 1), [...tier(G6, 2), ...N5e], N5h, tier(G6, 3)]), lines: LINES6.map(([s, t]) => ({ s, t })), focus: {} },
   6: { words: G6, lines: LINES6.map(([s, t]) => ({ s, t })), focus: {} },
   7: { words: bank([tier(G6, 2), tier(G6, 3), [...tier(G6, 4), ...N7.slice(0, 13)], N7.slice(13), [...tier(G6, 5), ...N8.slice(0, 8)]]), lines: LINES6.map(([s, t]) => ({ s, t })), focus: {} },

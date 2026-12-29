@@ -11,7 +11,7 @@ const OLYMPUS = {
   id: 'olympus', title: 'Spellbound', maps: OLYMPUS_MAPS, starters: STARTERS, input: 'type', typesOn: true, speedOn: true, readAloud: false,
   // word tiers by region: [quick, power, ultimate]
   tiers: r => ({ 1: [[1], [2], [2]], 2: [[1], [2], [2]], 3: [[1], [2], [2]], 4: [[1, 2], [2, 3], [3]], 5: [[1, 2], [2, 3], [3]], 6: [[2], [3], [3]], 7: [[2], [3], [3]], 8: [[2, 3], [3, 4], [4]], 9: [[2, 3], [3, 4], [4]], 10: [[3], [4, 5], [5]] })[r] || [[1], [2], [2]],
-  ultOk: (lvl, region) => region >= 4, ultLocked: 'Unlocks in Sparta',
+  ultOk: (lvl, region) => region >= 4, ultLocked: 'Unlocks past Delphi',
   moves: null, moveDesc: ['Quick: easier word', 'Power: harder word', 'Ultimate: sentence'],
   bindTiers: lvl => (lvl < 5 ? [1] : [1, 2]),
   money: 'drachmas', heroLook: () => 'hero',

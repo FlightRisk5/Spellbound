@@ -31,6 +31,8 @@ const DRAW = {
   stonewall(c, o) { px(c, '#8f8aa6', o, 0, T, T); for (let y = 0; y < T; y += 8) { px(c, '#77728f', o, y, T, 1); for (let x = (y / 8) % 2 ? 0 : 8; x < T; x += 16) px(c, '#77728f', o + x, y, 1, 8); } },
   fountain(c, o) { DRAW.plaza(c, o); c.fillStyle = '#d9d0bd'; c.beginPath(); c.arc(o + 16, 17, 14, 0, 7); c.fill(); c.fillStyle = '#6cc4f0'; c.beginPath(); c.arc(o + 16, 17, 10, 0, 7); c.fill(); px(c, '#f7f3ea', o + 14, 4, 4, 13); px(c, '#bfe8ff', o + 10, 4, 3, 3); px(c, '#bfe8ff', o + 19, 4, 3, 3); },
   lilypad(c, o) { DRAW.water(c, o); c.fillStyle = '#4fb05a'; c.beginPath(); c.arc(o + 16, 16, 9, 0.3, 6.0); c.fill(); px(c, '#ff8fc8', o + 15, 12, 4, 4); },
+  sand(c, o) { px(c, '#f0dca4', o, 0, T, T); speck(c, o, '#e2c98a', 9, 13); speck(c, o, '#fbeec4', 5, 17); },
+  storm(c, o) { px(c, '#4a4f6a', o, 0, T, T); c.fillStyle = '#6d7290'; [[8, 9, 8], [21, 8, 9], [14, 18, 10], [26, 22, 7], [5, 24, 7]].forEach(([x, y, r]) => { c.beginPath(); c.arc(o + x, y, r, 0, 7); c.fill(); }); c.fillStyle = '#ffe14d'; c.beginPath(); c.moveTo(o + 17, 6); c.lineTo(o + 11, 18); c.lineTo(o + 16, 18); c.lineTo(o + 12, 29); c.lineTo(o + 22, 14); c.lineTo(o + 17, 14); c.lineTo(o + 20, 6); c.fill(); },
   boulder(c, o) { DRAW.grass(c, o); c.fillStyle = '#7d7466'; c.beginPath(); c.arc(o + 16, 18, 14, 0, 7); c.fill(); c.fillStyle = '#958b7b'; c.beginPath(); c.arc(o + 12, 13, 6, 0, 7); c.fill(); },
 };
 
@@ -58,6 +60,10 @@ const LOOKS = {
   witch: { skin: '#b8d8a8', hair: '#3a2a4a', tunic: '#3a2a4a', belt: '#8a4ab0', hat: '#2a1a3a', long: true },
   baker: { skin: '#e8b98f', hair: '#7a4a2a', tunic: '#ffffff', belt: '#e2904a', hat: '#ffffff' },
   dknight: { skin: '#8a8a9a', hair: '#2a2a3a', tunic: '#3a3a4a', belt: '#8a1a2a', helm: '#4a4a5a', cape: '#2a1a2a' },
+  gorgo: { skin: '#f1c9a0', hair: '#2e2018', tunic: '#b02b2b', belt: '#e2b04a', helm: '#e2b04a', long: true, cape: '#7a1a1a' },
+  spartan: { skin: '#d9a77a', hair: '#3a2a1a', tunic: '#b02b2b', belt: '#c9a24a', helm: '#c9a24a', crest: '#b02b2b' },
+  spartan2: { skin: '#e8b98f', hair: '#7a4a2a', tunic: '#b02b2b', belt: '#f1ece2', long: true },
+  sailor: { skin: '#c88f62', hair: '#1e1612', tunic: '#3f6fb0', belt: '#f1ece2', hat: '#f1ece2' },
   rival: { skin: '#e8b98f', hair: '#1e1612', tunic: '#b02b2b', belt: '#2e2e2e', cape: '#6b1a1a' },
 };
 ['#f6d3b3', '#f1c9a0', '#e3b58e', '#c88f62', '#a66d45', '#6e4a32'].forEach((skin, i) => {

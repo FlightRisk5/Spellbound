@@ -1,11 +1,11 @@
 // Battle screen. Every attack is a spelled word; catching uses a binding scroll plus a bonus word.
 import { S, save, maxHp, atk, monName, giveXp, addMon, makeMon } from '../engine/state.js';
 import { SPECIES, TYPES, MOVES, typeMult, xpNeed } from '../data/creatures.js';
-import { pickWord, grade, record, marks, speedCheck, norm } from '../engine/spell.js';
+import { pickWord, pickLine, grade, record, marks, speedCheck, norm } from '../engine/spell.js';
 import { speak, blip, hush } from '../engine/speech.js';
 import { esc, lock, unlock, choose } from './ui.js';
 import { ITEMS } from '../data/items.js';
-import { focusFor } from '../data/words.js';
+import { focusFor, LINES, BY_WORD } from '../data/words.js';
 import { G, fmt, levels } from '../game.js';
 
 const TM = { q: 1, p: 1.7, u: 2.6 };
@@ -21,8 +21,22 @@ const BGS = {
   mushroom: 'linear-gradient(#d9c9ff 0%,#ffe0ee 52%,#93b56f 52%,#7a9a5a 100%)',
   lake: 'linear-gradient(#bfe9ff 0%,#e3f6ff 50%,#5fb8e6 50%,#4aa3df 100%)',
   woods: 'linear-gradient(#6a5a9a 0%,#a98fc9 52%,#3f6a4f 52%,#2d4a3a 100%)',
+  beach: 'linear-gradient(#8fd3ff 0%,#d6f1ff 45%,#3fa7e8 45%,#3fa7e8 58%,#f0dca4 58%,#e2c98a 100%)',
+  hills: 'linear-gradient(#a9d8f5 0%,#e3f3fb 50%,#9cc46a 50%,#7aa64f 100%)',
   dark: 'linear-gradient(#3a2a52 0%,#5a4a7a 55%,#2a2040 55%,#1d1630 100%)',
 };
+// Sentence helpers: words without punctuation, and which target words were typed right (in order).
+const toks = t => t.toLowerCase().replace(/[’‘`]/g, "'").replace(/[^a-z' ]/g, ' ').split(/\s+/).filter(Boolean);
+function alignWords(target, typed) {
+  const n = target.length, m = typed.length, d = Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => (i ? (j ? 0 : i) : j)));
+  for (let i = 1; i <= n; i++) for (let j = 1; j <= m; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (target[i - 1] === typed[j - 1] ? 0 : 1));
+  const got = Array(n).fill(false), as = Array(n).fill(''); let i = n, j = m;
+  while (i > 0 && j > 0) {
+    if (d[i][j] === d[i - 1][j - 1] + (target[i - 1] === typed[j - 1] ? 0 : 1)) { got[i - 1] = target[i - 1] === typed[j - 1]; as[i - 1] = typed[j - 1]; i--; j--; }
+    else if (d[i][j] === d[i - 1][j] + 1) i--; else j--;
+  }
+  return { got, as };
+}
 const rnd = (a, b) => a + Math.random() * (b - a);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 
@@ -152,17 +166,76 @@ export function battle(opts) {
       });
     }
 
+    // ---------- Ultimate as a sentence (typing levels, past Delphi): hear it, type all of it.
+    function sentencePrompt(line) {
+      B.keys = null;
+      return new Promise(done => {
+        const shown = line.s.split(' ').map(w => { const k = toks(w)[0]; return k && k.length >= 4 && BY_WORD[k] ? '_'.repeat(Math.min(8, k.length)) + w.replace(/[A-Za-z']/g, '') : w; }).join(' ');
+        $('#bp').innerHTML = `<div class="msg">Ultimate! Listen to the whole sentence, then type it.</div>${S.clue ? `<div class="clue">${esc(shown)}</div>` : ''}
+          <form id="fm" autocomplete="off"><input id="ans" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type the sentence"></form>
+          <div class="row"><button id="go">Go!</button><button class="ghost" id="hr">Hear again</button><button class="ghost" id="sl">Slower</button></div>`;
+        window.__item = { w: line.s, s: line.s, line: true }; const inp = $('#ans'); let t0 = 0; inp.focus();
+        inp.addEventListener('input', () => { if (!t0) t0 = performance.now(); });
+        const say = slow => speak([line.s], slow);
+        $('#hr').onclick = () => { say(false); inp.focus(); }; $('#sl').onclick = () => { say(true); inp.focus(); };
+        const submit = () => { const v = inp.value; if (!v.trim()) return; done({ typed: v.trim(), ms: t0 ? performance.now() - t0 : 6000 }); };
+        $('#fm').onsubmit = e => { e.preventDefault(); submit(); }; $('#go').onclick = submit;
+        say(false);
+      });
+    }
+    function fixSentence(line, typed, missed, note) {
+      return new Promise(done => {
+        const words = line.s.split(' ').filter(w => toks(w).length).map(w => w.replace(/[^A-Za-z'’]/g, ''));
+        const want = missed.map(i => words[i] || toks(line.s)[i]);
+        let k = 0; const marked = line.s.split(' ').map(w => toks(w).length ? (missed.includes(k++) ? `<span class="bad">${esc(w)}</span>` : esc(w)) : esc(w)).join(' ');
+        $('#bp').innerHTML = `<div class="msg">${esc(note)} Look at the gold words, then type just those.</div><div class="their">${esc(typed)}</div>
+          <div class="word sent">${marked}</div>
+          <form id="fm" autocomplete="off"><input id="ans" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="Type: ${esc(want.join(' '))}"></form>
+          <div class="row"><button id="go">Got it</button><button class="ghost" id="hr">Hear it</button></div>`;
+        const inp = $('#ans'); inp.focus(); speak([want.join(', ')]);
+        const go = () => { if (toks(inp.value).join(' ') === toks(want.join(' ')).join(' ')) done(); else { inp.value = ''; inp.placeholder = 'Copy them letter by letter: ' + want.join(' '); anim('#ans', 'shake'); } };
+        $('#fm').onsubmit = e => { e.preventDefault(); go(); }; $('#go').onclick = go; $('#hr').onclick = () => speak([want.join(', ')], true);
+      });
+    }
+    async function sentenceAttack() {
+      const m = me(), f = foe(), mt = SPECIES[m.sp].type, ft = SPECIES[f.sp].type, mv = G.moves || MOVES[mt];
+      const line = pickLine(Math.min(3, (opts.region >= 6 ? 3 : 2) + (G.advanced ? 1 : 0)));
+      const r = await sentencePrompt(line);
+      const target = toks(line.s), { got, as } = alignWords(target, toks(r.typed));
+      const missed = target.map((_, i) => i).filter(i => !got[i]), all = !missed.length;
+      // Spelling words inside the sentence count in his word records, like any other attack.
+      target.forEach((w, i) => { const it = BY_WORD[w]; if (it) record(it.w, got[i] ? 'ok' : grade(it.w, as[i] || '-'), as[i] || '', false); });
+      const L = S.lines[line.s] || (S.lines[line.s] = { a: 0, ok: 0 }); L.a++; if (all) L.ok++;
+      B.words++; if (all) B.right++; else B.misses++;
+      const frac = got.filter(Boolean).length / target.length;
+      // Partly right still does some damage; Advanced mode only half as much.
+      const q = all ? 1 : frac * (G.advanced ? 0.5 : 0.8);
+      let crit = false, slow = false;
+      if (all && G.speedOn) { const sc = speedCheck(line.s.replace(/\s/g, '').length, r.ms, B.sandals); crit = sc.crit; slow = !crit && sc.avg && sc.cps < sc.avg * 0.4; }
+      const tm = G.typesOn ? typeMult(mt, ft) : 1;
+      const d = q >= 0.2 ? Math.max(1, Math.round(atk(m) * TM.u * tm * q * (crit ? 1.5 : slow ? 0.85 : 1) * rnd(0.9, 1.1))) : 0;
+      save();
+      if (d) { anim('#ms', 'lunge'); await wait(180); anim('#fs', 'shake'); float('#fs', d, crit); blip('hit'); f.hp -= d; bars(); } else blip('miss');
+      const eff = tm > 1 ? " It's super effective!" : tm < 1 ? " It's not very effective." : '';
+      const name = monName(m), moveName = mv[2];
+      if (all) await tell(`${crit ? 'Swift! Critical hit! ' : ''}Perfect sentence! ${name} used ${moveName} for ${d} damage.${eff}${slow ? ' (Typed slowly, so it hit a little softer.)' : ''}`, 1700);
+      else await fixSentence(line, r.typed, missed, d ? `${missed.length === 1 ? 'One word' : missed.length + ' words'} to fix. ${moveName} still hit for ${d}.` : `${moveName} missed!`);
+      await afterPlayer();
+    }
+
     // ---------- attacking
     async function attack(tier) {
       if (B.busy) return; B.busy = true;
+      if (tier === 'u' && G.input === 'type' && opts.region >= 4 && LINES.length) return sentenceAttack();
       const m = me(), f = foe(), mt = SPECIES[m.sp].type, ft = SPECIES[f.sp].type, mv = G.moves || MOVES[mt];
       const item = pickWord(levels(G.tiers(opts.region)[TI[tier]]), opts.focus);
       const r = await spellPrompt(item, G.input === 'tiles' ? 'Listen, then tap the letters.' : tier === 'q' ? 'Listen, then spell the word.' : 'A harder word. Listen carefully!', tier);
       record(item.w, r.res, r.typed, r.hinted);
       B.words++; if (r.res === 'ok') B.right++; else B.misses++;
       // Advanced mode gives no credit for a near miss.
-      let q = r.res === 'ok' ? 1 : r.res === 'near' && !G.advanced ? 0.5 : 0, crit = false, retried = false;
-      if (r.res === 'ok' && G.speedOn) crit = speedCheck(item.w.length, r.ms, B.sandals).crit;
+      let q = r.res === 'ok' ? 1 : r.res === 'near' && !G.advanced ? 0.5 : 0, crit = false, retried = false, slow = false;
+      // Past Delphi, a correct word typed much slower than his own average (under 40%) hits a little softer.
+      if (r.res === 'ok' && G.speedOn) { const sc = speedCheck(item.w.length, r.ms, B.sandals); crit = sc.crit; slow = !crit && opts.region >= 4 && !r.hinted && sc.avg && sc.cps < sc.avg * 0.4; }
       // Muse's Quill: one more try after a miss. The first try still counts as a miss in his record.
       if (r.res !== 'ok' && B.quill) {
         B.quill = false; S.st.retries++;
@@ -171,13 +244,13 @@ export function battle(opts) {
         if (r2.res === 'ok') { q = 0.5; retried = true; } else r.typed = r2.typed;
       }
       const tm = G.typesOn ? typeMult(mt, ft) : 1;
-      const d = q ? Math.max(1, Math.round(atk(m) * TM[tier] * tm * q * (crit ? 1.5 : 1) * rnd(0.9, 1.1))) : 0;
+      const d = q ? Math.max(1, Math.round(atk(m) * TM[tier] * tm * q * (crit ? 1.5 : slow ? 0.85 : 1) * rnd(0.9, 1.1))) : 0;
       save();
       if (d) { anim('#ms', 'lunge'); await wait(180); anim('#fs', 'shake'); float('#fs', d, crit); blip('hit'); f.hp -= d; bars(); }
       else blip('miss');
       const eff = tm > 1 ? " It's super effective!" : tm < 1 ? " It's not very effective." : '';
       const name = monName(m), moveName = mv[TI[tier]];
-      if (r.res === 'ok') { if (G.readAloud) speak([['Yes!', 'Great job!', 'You did it!', 'Super!'][Math.floor(Math.random() * 4)] + ' ' + item.w + '!']); await tell(`${crit ? 'Swift! Critical hit! ' : ''}"${item.w}" is right! ${name} used ${moveName} for ${d} damage.${eff}${S.st.streak >= 5 && S.st.streak % 5 === 0 ? ` That's ${S.st.streak} in a row!` : ''}`, 1500); }
+      if (r.res === 'ok') { if (G.readAloud) speak([['Yes!', 'Great job!', 'You did it!', 'Super!'][Math.floor(Math.random() * 4)] + ' ' + item.w + '!']); await tell(`${crit ? 'Swift! Critical hit! ' : ''}"${item.w}" is right! ${name} used ${moveName} for ${d} damage.${eff}${slow ? ' (Typed slowly, so it hit a little softer.)' : ''}${S.st.streak >= 5 && S.st.streak % 5 === 0 ? ` That's ${S.st.streak} in a row!` : ''}`, 1500); }
       else if (retried) await tell(`Second try worked! "${item.w}" is right. ${moveName} hit for ${d}.`, 1500);
       else { await fixUp(item, r.typed, r.res === 'near' ? `So close! ${moveName} grazed it for ${d}.` : `${moveName} missed!`); }
       await afterPlayer();
@@ -238,9 +311,11 @@ export function battle(opts) {
       if (act === 'bind' || act === 'bind2') { B.busy = true; return bind(id); }
       // Healing items use up your turn.
       let target = me();
-      if (act === 'revive' || act === 'healfull') {
-        const list = S.party.filter(m => act === 'revive' ? m.hp <= 0 : m.hp > 0 && m.hp < maxHp(m));
-        if (!list.length) return menu(act === 'revive' ? 'Nobody needs that right now.' : 'Everyone is already healthy.');
+      const rev = /^revive/.test(act);
+      if (/^heal(team)/.test(act) && !S.party.some(m => m.hp > 0 && m.hp < maxHp(m))) return menu('Everyone is already healthy.');
+      if (rev || act === 'healfull') {
+        const list = S.party.filter(m => rev ? m.hp <= 0 : m.hp > 0 && m.hp < maxHp(m));
+        if (!list.length) return menu(rev ? 'Nobody needs that right now.' : 'Everyone is already healthy.');
         const j = await choose(`Use ${it.name} on which ${G.labels.team === 'Friends' ? 'friend' : 'creature'}?`, list.map(m => `${monName(m)} (${m.hp}/${maxHp(m)})`)); if (j < 0) return menu();
         target = list[j];
       }
@@ -248,6 +323,8 @@ export function battle(opts) {
       if (act === 'heal30') { target.hp = Math.min(maxHp(target), target.hp + 30); await tell(`${monName(target)} had some ${it.name} and feels better!`); }
       if (act === 'healfull') { target.hp = maxHp(target); await tell(`${monName(target)} is all better!`); }
       if (act === 'revive') { target.hp = Math.ceil(maxHp(target) / 2); await tell(`${monName(target)} is back on its feet!`); }
+      if (act === 'revivefull') { target.hp = maxHp(target); await tell(`${monName(target)} is back, full of energy!`); }
+      if (act === 'healteamfull') { S.party.forEach(m => { if (m.hp > 0) m.hp = maxHp(m); }); await tell(`Everyone shares the ${it.name}. Your team is fully healed!`); }
       if (act === 'healteam') { S.party.forEach(m => { if (m.hp > 0) m.hp = Math.min(maxHp(m), m.hp + 25); }); await tell(`Everyone shares the ${it.name}. Your team feels better!`); }
       bars(); save(); return foeTurn();
     }

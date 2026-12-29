@@ -17,6 +17,7 @@ export const TILES = {
   'W': { name: 'iwall' }, 'c': { name: 'counter' }, 'A': { name: 'statue' }, 'h': { name: 'shelf' },
   'B': { name: 'boulder' },
   'm': { name: 'mushroom' }, 'K': { name: 'stonewall' }, 'f': { name: 'fountain' }, 'p': { name: 'lilypad' },
+  's': { name: 'sand', walk: true }, 'Z': { name: 'storm' },
 };
 export const TILE_ORDER = Object.keys(TILES);
 
@@ -239,11 +240,17 @@ function delphi() {
   building(g, 4, 12, 5, 3, 6);                                            // market (entered from below)
   rect(g, 20, 15, 6, 4, 'R');                                             // theater
   rect(g, 1, 16, 4, 4, ',');
-  set(g, 11, 7, 'A'); set(g, 2, 11, 'S'); set(g, 19, 17, 'S');
+  rect(g, 0, 11, 8, 1, '='); set(g, 7, 10, '=');                        // west road
+  [[0, 11], [1, 11], [1, 10], [1, 12]].forEach(([x, y]) => set(g, x, y, 'Z'));  // Titan storm
+  set(g, 11, 7, 'A'); set(g, 3, 10, 'S'); set(g, 19, 17, 'S');
   [[24, 3], [3, 3], [5, 5], [9, 19], [25, 11], [17, 19]].forEach(([x, y]) => set(g, x, y, 'T'));
   [[7, 10], [22, 6], [11, 17], [24, 20]].forEach(([x, y]) => set(g, x, y, '*'));
   return { name: 'Delphi', region: 3, bg: 'mountain', grid: done(g),
+    // The Sun Laurel clears the Titan storm on the road to Corinth.
+    variants: [{ flag: 'storm', set: [[0, 11, '='], [1, 11, '='], [1, 10, '.'], [1, 12, '.']] }],
+    triggers: [{ x: 2, y: 11, w: 3, h: 1, if: 'laurel2', unless: 'storm', script: 'storm' }],
     warps: [
+      { x: 0, y: 11, to: 'gulf', tx: 38, ty: 10, dir: 'left' },
       { x: 14, y: 21, to: 'parnassus', tx: 11, ty: 1, dir: 'down' },
       { x: 14, y: 4, to: 'apollo', tx: 6, ty: 14, dir: 'up' },
       { x: 21, y: 11, to: 'shrine_d', tx: 4, ty: 6, dir: 'up' },
@@ -251,7 +258,7 @@ function delphi() {
     ],
     signs: [
       { x: 11, y: 7, text: ['THE OMPHALOS', 'Legend says Zeus let two eagles fly from opposite ends of the world. They met here, so Delphi was called the navel of the world.', 'This carved stone marked the spot.'] },
-      { x: 2, y: 11, text: ['WEST ROAD TO SPARTA', 'A Titan storm blocks the way. It opens in the next update.'] },
+      { x: 3, y: 10, text: ['ROAD TO CORINTH AND SPARTA', 'A Titan storm blocks the way! Only the power of a laurel could clear it.'], alt: { flag: 'storm', text: ['ROAD TO CORINTH AND SPARTA', 'The Gulf Road runs along the sea to Corinth.'] } },
       { x: 19, y: 17, text: ['THE THEATER', 'Thousands of people watched plays and music contests here.'] },
     ],
     wild: { rate: 0.12, table: [['naiad', 10, 12, 3], ['korax', 10, 12, 2], ['laurelnymph', 10, 12, 2]] },
@@ -280,6 +287,148 @@ function apollo() {
     ] };
 }
 
+// ---------------------------------------------------------------- Chapter 3: Gulf Road, Corinth, Arcadian Pass, Sparta
+function gulf() {
+  const g = grid(40, 18, '.');
+  border(g, 'T');
+  rect(g, 1, 1, 38, 4, '~'); rect(g, 1, 5, 38, 1, 's');                  // the Gulf of Corinth and its beach
+  rect(g, 0, 10, 40, 1, '=');
+  rect(g, 4, 12, 8, 4, ','); rect(g, 16, 6, 7, 3, ','); rect(g, 26, 12, 9, 4, ','); rect(g, 30, 6, 5, 3, ',');
+  [[6, 5], [13, 5], [27, 5], [36, 5]].forEach(([x, y]) => set(g, x, y, 'R'));
+  [[2, 7], [13, 13], [24, 7], [37, 14], [20, 15], [3, 15], [15, 12]].forEach(([x, y]) => set(g, x, y, 'T'));
+  [[9, 7], [25, 14], [36, 7], [19, 12]].forEach(([x, y]) => set(g, x, y, '*'));
+  set(g, 37, 9, 'S'); set(g, 2, 9, 'S');
+  return { name: 'Gulf Road', region: 4, bg: 'beach', grid: done(g),
+    warps: [{ x: 39, y: 10, to: 'delphi', tx: 1, ty: 11, dir: 'right' }, { x: 0, y: 10, to: 'corinth', tx: 26, ty: 11, dir: 'left' }],
+    signs: [
+      { x: 37, y: 9, text: ['GULF ROAD', 'This road follows the Gulf of Corinth, a long arm of the sea between central Greece and the Peloponnese.'] },
+      { x: 2, y: 9, text: ['CORINTH', 'Straight ahead. Watch out for creatures in the beach grass!'] },
+    ],
+    wild: { rate: 0.11, table: [['tritonling', 14, 17, 3], ['naiad', 14, 16, 2], ['korax', 14, 17, 2], ['harpychick', 15, 17, 2], ['pegafoal', 16, 18, 1]] },
+    npcs: [
+      { id: 'nereus', x: 33, y: 9, look: 'sailor', dir: 'down', trainer: { name: 'Sailor Nereus', sight: 2, team: [['tritonling', 15], ['naiad', 15]], reward: 170,
+        before: ['Ahoy! A sailor must spell every word in the ship\'s log just right. Can you?'], after: ['Fair winds to you! Corinth is at the end of this road.'] } },
+      { id: 'halia', x: 22, y: 11, look: 'woman2', dir: 'up', trainer: { name: 'Fisher Halia', sight: 2, team: [['korax', 16], ['tritonling', 16]], reward: 180,
+        before: ['The fish are not biting today. A battle will do!'], after: ['Your words are sharper than my fishhooks.'] } },
+      { id: 'diolkos', x: 17, y: 9, look: 'old', dir: 'down', lines: ['Long ago, ships could not sail around the Isthmus of Corinth without a very long trip.', 'So around 600 BC, the Corinthians built the Diolkos, a stone track. Workers dragged ships across the land on wheeled carts!'] },
+      { id: 'kostas', x: 9, y: 11, look: 'sailor', dir: 'up', trainer: { name: 'Diver Kostas', sight: 2, team: [['naiad', 16], ['harpychick', 16], ['tritonling', 17]], reward: 190,
+        before: ['I dive for sponges near the shore. Let\'s see if you can keep up!'], after: ['You spell like a champion swimmer swims.'] } },
+    ] };
+}
+
+function corinth() {
+  const g = grid(28, 22, '.');
+  border(g, 'T');
+  rect(g, 1, 1, 8, 6, 'R');                                               // Acrocorinth, the fortress hill
+  rect(g, 14, 2, 9, 4, ':'); for (let x = 15; x <= 21; x++) set(g, x, 4, 'C');  // Temple of Apollo: seven columns still stand
+  rect(g, 16, 7, 5, 3, ':'); set(g, 18, 8, 'f');                          // Peirene spring
+  rect(g, 0, 11, 28, 1, '='); rect(g, 14, 11, 1, 11, '='); rect(g, 6, 16, 16, 1, '=');
+  building(g, 4, 13, 5, 3, 6);                                            // market
+  building(g, 19, 13, 5, 3, 21);                                          // shrine
+  building(g, 10, 7, 4, 3, null); building(g, 23, 6, 4, 3, null); building(g, 2, 18, 4, 3, null);
+  [[11, 3], [25, 2], [24, 19], [9, 20], [17, 19], [26, 14]].forEach(([x, y]) => set(g, x, y, 'T'));
+  [[12, 13], [16, 13], [22, 9], [3, 9], [19, 20], [11, 19]].forEach(([x, y]) => set(g, x, y, '*'));
+  set(g, 12, 10, 'S'); set(g, 9, 6, 'S'); set(g, 13, 5, 'S');
+  return { name: 'Corinth', region: 4, bg: 'athens', grid: done(g),
+    warps: [
+      { x: 27, y: 11, to: 'gulf', tx: 1, ty: 10, dir: 'right' },
+      { x: 14, y: 21, to: 'arcadia', tx: 11, ty: 1, dir: 'down' },
+      { x: 6, y: 15, to: 'market_c', tx: 4, ty: 6, dir: 'up' },
+      { x: 21, y: 15, to: 'shrine_c', tx: 4, ty: 6, dir: 'up' },
+    ],
+    signs: [
+      { x: 12, y: 10, text: ['CORINTH', 'East: the Gulf Road to Delphi. South: the Arcadian Pass to Sparta.'] },
+      { x: 9, y: 6, text: ['ACROCORINTH', 'A huge rocky hill with a fortress on top. From up there you can see two seas at once.'] },
+      { x: 13, y: 5, text: ['TEMPLE OF APOLLO', 'Built around 540 BC. Seven of its stone columns are still standing today.'] },
+    ],
+    npcs: [
+      { id: 'peirene', x: 19, y: 9, look: 'kid', dir: 'left', lines: ['This is the Peirene spring. Legend says the hero Bellerophon tamed the winged horse Pegasus while it drank here.', 'Pegasus foals still fly along the Gulf Road. They are hard to spot!'] },
+      { id: 'columns', x: 17, y: 6, look: 'woman', dir: 'down', lines: ['Have you heard of Corinthian columns? They have carved leaves at the top.', 'They are the fanciest of the three Greek column styles. Banks and capitols all over the world still use them.'] },
+      { id: 'canal', x: 24, y: 10, look: 'old', dir: 'down', lines: ['People dreamed of cutting a canal through the Isthmus for over two thousand years.', 'It was finally finished in 1893. Ships still sail through it today.'] },
+      { id: 'isthmian', x: 9, y: 12, look: 'kid', dir: 'up', lines: ['Every two years, Corinth held the Isthmian Games, with races, wrestling and chariots.', 'Winners got a crown made of pine or wild celery, not gold!'] },
+    ] };
+}
+
+function arcadia() {
+  const g = grid(22, 40, '.');
+  border(g, 'T');
+  rect(g, 11, 0, 1, 8, '='); rect(g, 4, 7, 8, 1, '='); rect(g, 4, 7, 1, 12, '='); rect(g, 4, 18, 13, 1, '=');
+  rect(g, 16, 18, 1, 10, '='); rect(g, 9, 27, 8, 1, '='); rect(g, 9, 27, 1, 13, '=');
+  rect(g, 13, 2, 7, 4, ','); rect(g, 6, 9, 8, 7, ','); rect(g, 1, 20, 7, 6, ','); rect(g, 11, 29, 9, 7, ','); rect(g, 1, 30, 6, 6, ',');
+  rect(g, 17, 10, 4, 4, '~');                                             // Lake Stymphalia
+  [[2, 3], [7, 3], [3, 12], [15, 8], [19, 16], [12, 21], [10, 24], [19, 23], [3, 28], [6, 37], [14, 37], [18, 38], [15, 26]].forEach(([x, y]) => set(g, x, y, 'T'));
+  [[8, 2], [2, 16], [13, 19], [7, 33], [18, 27], [12, 25]].forEach(([x, y]) => set(g, x, y, 'R'));
+  [[9, 5], [15, 15], [2, 18], [11, 37], [19, 20]].forEach(([x, y]) => set(g, x, y, '*'));
+  set(g, 12, 1, 'S');
+  return { name: 'Arcadian Pass', region: 5, bg: 'hills', grid: done(g),
+    warps: [{ x: 11, y: 0, to: 'corinth', tx: 14, ty: 20, dir: 'up' }, { x: 9, y: 39, to: 'sparta', tx: 5, ty: 1, dir: 'down' }],
+    signs: [{ x: 12, y: 1, text: ['ARCADIAN PASS', 'South to Sparta. Arcadia is a land of mountains, shepherds and old legends.'] }],
+    wild: { rate: 0.12, table: [['boarlet', 17, 20, 3], ['stymphchick', 17, 20, 3], ['laconpup', 17, 20, 2], ['satyrkid', 17, 19, 1], ['laurelnymph', 18, 20, 2], ['goldhind', 19, 21, 1]] },
+    npcs: [
+      { id: 'pan', x: 12, y: 5, look: 'shepherd', dir: 'left', lines: ['Legend says Pan, the goat-legged god of shepherds, was born here in Arcadia.', 'When he shouted, people ran away in fear. That is where our word "panic" comes from!'] },
+      { id: 'dorian', x: 5, y: 10, look: 'shepherd', dir: 'left', trainer: { name: 'Shepherd Dorian', sight: 1, team: [['satyr', 18], ['boarlet', 18]], reward: 200,
+        before: ['My flock and I know every trail in Arcadia. Battle me!'], after: ['Watch out for wild boars further down the pass.'] } },
+      { id: 'lake', x: 16, y: 12, look: 'old', dir: 'right', lines: ['That is Lake Stymphalia. In myth, man-eating birds with bronze feathers nested here.', 'Heracles scared them into the air with a bronze rattle made by the god Hephaestus. Their chicks are much friendlier!'] },
+      { id: 'kleio', x: 10, y: 17, look: 'woman', dir: 'down', trainer: { name: 'Huntress Kleio', sight: 1, team: [['laconpup', 19], ['stymphchick', 19]], reward: 210,
+        before: ['I track creatures through the hills. Now I am tracking you!'], after: ['Your spelling hits the target.'] } },
+      { id: 'doros', x: 15, y: 24, look: 'spartan', dir: 'right', trainer: { name: 'Hoplite Doros', sight: 1, team: [['myrmidon', 19], ['laconpup', 20], ['boarlet', 20]], reward: 220,
+        before: ['I guard the road to Sparta. Show me your skill!'], after: ['Spartans respect a strong opponent. Go on.'] } },
+      { id: 'deimos3', x: 9, y: 31, look: 'rival', dir: 'up', hideIf: 'rival3', trainer: { flag: 'rival3', name: 'Deimos', sight: 3, reward: 300, team: [['$rival', 21], ['harpy', 20], ['python', 21]],
+        before: ['Took you long enough. I\'ve been training in Sparta.', 'Spartans say a lot with very few words. So here are mine: battle me!'],
+        after: ['...Fine. You win.', 'Queen Gorgo is tough. Do not embarrass Athens in there.'] } },
+    ] };
+}
+
+function sparta() {
+  const g = grid(28, 22, '.');
+  border(g, 'T');
+  rect(g, 23, 1, 2, 20, '~');                                             // the Eurotas river
+  rect(g, 5, 0, 1, 13, '='); rect(g, 5, 12, 18, 1, '='); rect(g, 14, 8, 1, 7, '=');
+  building(g, 10, 4, 9, 4, 14, 'C');                                      // Hall of Gorgo
+  building(g, 6, 8, 5, 3, 8); set(g, 8, 11, '=');                         // market
+  building(g, 18, 8, 5, 3, 20); set(g, 20, 11, '=');                      // shrine
+  rect(g, 11, 14, 7, 4, ':'); set(g, 14, 15, 'A');                        // statue of Leonidas
+  building(g, 2, 17, 4, 3, null); building(g, 19, 16, 4, 3, null);
+  rect(g, 1, 1, 3, 5, ','); rect(g, 7, 18, 4, 3, ',');
+  [[8, 2], [20, 2], [2, 14], [12, 20], [26, 18], [17, 20], [26, 3]].forEach(([x, y]) => set(g, x, y, 'T'));
+  [[9, 13], [19, 13], [4, 9], [16, 19], [26, 9], [11, 2]].forEach(([x, y]) => set(g, x, y, '*'));
+  set(g, 6, 2, 'S'); set(g, 12, 16, 'S');
+  return { name: 'Sparta', region: 5, bg: 'hills', grid: done(g),
+    warps: [
+      { x: 5, y: 0, to: 'arcadia', tx: 9, ty: 38, dir: 'up' },
+      { x: 14, y: 7, to: 'gorgohall', tx: 6, ty: 14, dir: 'up' },
+      { x: 8, y: 10, to: 'market_s', tx: 4, ty: 6, dir: 'up' },
+      { x: 20, y: 10, to: 'shrine_s', tx: 4, ty: 6, dir: 'up' },
+    ],
+    signs: [
+      { x: 6, y: 2, text: ['SPARTA', 'Ancient Sparta had no city walls for hundreds of years. Spartans said their soldiers were their walls.'] },
+      { x: 12, y: 16, text: ['KING LEONIDAS', 'A modern statue of the Spartan king who led the Greeks at the Battle of Thermopylae in 480 BC.', 'He had 300 Spartans and a few thousand other Greeks against a huge Persian army.'] },
+    ],
+    wild: { rate: 0.1, table: [['laconpup', 18, 21, 3], ['boarlet', 18, 20, 2], ['stymphchick', 18, 20, 2]] },
+    npcs: [
+      { id: 'laconic', x: 9, y: 13, look: 'spartan2', dir: 'up', lines: ['Spartans were famous for saying a lot in very few words. The land around Sparta was called Laconia, so we call short answers "laconic."', 'Once, a king threatened: "If I enter your land, I will destroy Sparta." The Spartans wrote back one word: "If."'] },
+      { id: 'eurotas', x: 22, y: 13, look: 'shepherd', dir: 'right', lines: ['This is the Eurotas River. It has flowed past Sparta for thousands of years.', 'Legend says Helen, the queen whose story starts the Trojan War, lived here in Sparta.'] },
+      { id: 'girls', x: 17, y: 13, look: 'spartan2', dir: 'left', lines: ['In Sparta, girls ran races and trained as athletes too. That was rare in ancient Greece.', 'Spartan women could also own land. Visitors from other cities were surprised!'] },
+      { id: 'ironcoin', x: 3, y: 12, look: 'old', dir: 'right', lines: ['Legend says our lawgiver Lycurgus banned gold and silver coins.', 'Spartans used heavy iron bars as money. Try sneaking off with a bag of those!'] },
+    ] };
+}
+
+function gorgohall() {
+  const { g, ex } = room(13, 16);
+  for (let y = 4; y <= 12; y += 2) { set(g, 2, y, 'C'); set(g, 10, y, 'C'); }
+  rect(g, 6, 3, 1, 12, 'r'); set(g, 1, 2, 'A'); set(g, 11, 2, 'A'); set(g, 4, 14, 'S');
+  return { name: 'Hall of Gorgo', region: 5, bg: 'temple', indoor: true, focus: 'dbl', lesson: 'dbl', grid: done(g),
+    warps: [{ x: ex, y: 15, to: 'sparta', tx: 14, ty: 8, dir: 'down' }],
+    signs: [{ x: 4, y: 14, scroll: 'dbl' }],
+    npcs: [
+      { id: 'thera', x: 4, y: 11, look: 'spartan2', dir: 'right', trainer: { name: 'Runner Thera', sight: 3, team: [['laconpup', 21], ['stymphchick', 21]], reward: 240,
+        before: ['In this hall, every letter counts. Miss one and you lose the race!'], after: ['Count the letters. Some words need two in a row.'] } },
+      { id: 'leon', x: 8, y: 7, look: 'spartan', dir: 'left', trainer: { name: 'Hoplite Leon', sight: 3, team: [['erymanthian', 22], ['laconhound', 22]], reward: 260,
+        before: ['A Spartan shield wall has no gaps. Your spelling should have none either!'], after: ['You are ready for the queen.'] } },
+      { id: 'gorgo', x: 6, y: 2, look: 'gorgo', dir: 'down', script: 'gorgoTrial' },
+    ] };
+}
+
 export const OLYMPUS_MAPS = {
   athens: athens(), temple: temple(), home: home(), stoa: stoa(), marathon: marathon(),
   market: market('Agora Market', 1, { to: 'athens', tx: 6, ty: 12 }, 'athens'),
@@ -289,6 +438,11 @@ export const OLYMPUS_MAPS = {
   shrine_m: shrine('Marathon Shrine', 2, { to: 'marathonv', tx: 6, ty: 8 }),
   market_d: market('Delphi Market', 3, { to: 'delphi', tx: 6, ty: 15 }, 'delphi'),
   shrine_d: shrine('Delphi Shrine', 3, { to: 'delphi', tx: 21, ty: 12 }),
+  gulf: gulf(), corinth: corinth(), arcadia: arcadia(), sparta: sparta(), gorgohall: gorgohall(),
+  market_c: market('Corinth Market', 4, { to: 'corinth', tx: 6, ty: 16 }, 'corinth'),
+  shrine_c: shrine('Corinth Shrine', 4, { to: 'corinth', tx: 21, ty: 16 }),
+  market_s: market('Sparta Market', 5, { to: 'sparta', tx: 8, ty: 11 }, 'sparta'),
+  shrine_s: shrine('Sparta Shrine', 5, { to: 'sparta', tx: 20, ty: 11 }),
 };
 
 // The maps in use; game.js swaps these when a player starts the other game.

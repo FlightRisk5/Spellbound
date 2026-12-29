@@ -2,7 +2,7 @@
 // later towns sell everything earlier towns do. use: 'field', 'battle' or 'both'.
 // act says what it does: heal30, healfull, revive, healteam, hint, retry, swift, bind, bind2, repel.
 // Rule: items can help with spelling (a hint, a second try) but never skip a word.
-const OLY_TOWNS = ['athens', 'marathon', 'delphi'];
+const OLY_TOWNS = ['athens', 'marathon', 'delphi', 'corinth', 'sparta'];
 
 const OLY_ITEMS = {
   ambrosia:   { name: 'Ambrosia', e: '🍯', price: 25, town: 'athens', use: 'both', act: 'heal30', desc: 'Food of the gods. Heals 30 HP.' },
@@ -15,6 +15,8 @@ const OLY_ITEMS = {
   goldscroll: { name: 'Golden Scroll', e: '✨', price: 50, town: 'delphi', use: 'battle', act: 'bind2', desc: 'A binding scroll that is much more likely to work.' },
   quill:      { name: "Muse's Quill", e: '🖋️', price: 45, town: 'delphi', use: 'battle', act: 'retry', desc: 'If you miss your next word, you get one more try before the foe attacks.' },
   honeycake:  { name: 'Honey Cake', e: '🍰', price: 70, town: 'delphi', use: 'both', act: 'healteam', desc: 'Heals every creature on your team by 25 HP.' },
+  plume:      { name: 'Pegasus Plume', e: '🤍', price: 150, town: 'corinth', use: 'both', act: 'revivefull', desc: 'Brings a fainted creature back with full HP.' },
+  broth:      { name: 'Spartan Broth', e: '🥣', price: 160, town: 'sparta', use: 'both', act: 'healteamfull', desc: 'Fully heals every creature on your team that is still standing. Spartans were famous for a black broth that visitors said tasted awful!' },
 };
 
 const OLY_SOUVENIRS = {
@@ -24,6 +26,11 @@ const OLY_SOUVENIRS = {
   helmet:    { name: 'Hoplite Helmet Replica', e: '⛑️', price: 90, town: 'marathon', fact: 'Greek foot soldiers called hoplites wore bronze helmets and carried big round shields. They fought in tight rows called a phalanx.' },
   omphalos:  { name: 'Little Omphalos', e: '🪨', price: 60, town: 'delphi', fact: 'The omphalos was a carved stone at Delphi. Greeks called Delphi the "navel of the world," and omphalos means navel.' },
   laurelwreath: { name: 'Pythian Laurel Wreath', e: '🌿', price: 120, town: 'delphi', fact: 'Winners at the Pythian Games in Delphi were crowned with laurel leaves, the plant sacred to Apollo.' },
+  pegcoin:   { name: 'Pegasus Coin Replica', e: '🪙', price: 70, town: 'corinth', fact: 'Corinth made silver coins with the winged horse Pegasus on them. People nicknamed them "colts."' },
+  capital:   { name: 'Corinthian Column Model', e: '🏛️', price: 100, town: 'corinth', fact: 'The fanciest style of Greek column, with carved leaves at the top, is called Corinthian. You can see it on buildings all over the world today.' },
+  ironbar:   { name: 'Iron Bar "Coin"', e: '🔩', price: 40, town: 'sparta', fact: 'Legend says the Spartan lawgiver Lycurgus made Sparta use heavy iron bars as money, so that nobody could carry off a fortune.' },
+  shield:    { name: 'Spartan Shield Replica', e: '🛡️', price: 130, town: 'sparta', fact: 'Many Spartan shields were painted with the Greek letter lambda (Λ), for Lacedaemon, the old name of their land.' },
+  tablet:    { name: 'Wax Writing Tablet', e: '📋', price: 60, town: 'sparta', fact: 'Greek students wrote on wooden tablets covered in wax, using a pointed stick. To erase, they just smoothed the wax flat again.' },
 };
 
 // ---- Princess Spell Quest

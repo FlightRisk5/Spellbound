@@ -85,7 +85,8 @@ export const SCRIPTS = {
         'One more thing. Deimos, son of Ares, also set out this morning. He is fast and proud. Be ready.'], 'Athena');
       w.refreshNpcs(); return;
     }
-    if (S.laurels.includes('Sun Laurel')) return say(['Two laurels! Apollo is shining again. The road to Sparta is next, once the Titan storm clears.'], 'Athena');
+    if (S.laurels.includes('Shield Laurel')) return say(['Three laurels! Sparta stands with us now. Keep training, hero. The Titans are not finished yet.'], 'Athena');
+    if (S.laurels.includes('Sun Laurel')) return say(['Two laurels! Walk up to the Titan storm on the west road out of Delphi. The Sun Laurel will clear it.', 'Then follow the Gulf Road to Corinth and climb the Arcadian Pass to Sparta. Queen Gorgo waits there.'], 'Athena');
     if (S.laurels.includes('Owl Laurel')) return say(['Walk east on Marathon Road. My laurel will break the Titans\' boulder.', 'Beyond it lies Marathon, and then the Parnassus Trail up to Delphi, where Apollo waits.'], 'Athena');
     return say(['Catch a second creature on Marathon Road, then face my trial at the Stoa.', 'Tip: Sea beats Forge, Forge beats Wild, and Wild beats Sea.'], 'Athena');
   },
@@ -111,8 +112,28 @@ export const SCRIPTS = {
     if (res !== 'win') { await w.whiteout(); return; }
     S.laurels.push('Sun Laurel'); S.dr += 400; S.flags.laurel2 = true; save(); blip('lvl');
     await say(['Brilliant! Your words ring true. Take the Sun Laurel.', '(You got the Sun Laurel and 400 drachmas.)', 'My light is shining again. The Titans will not like that.',
-      'A Titan storm still blocks the road west to Sparta. When it clears, Queen Gorgo will test you there.'], 'Apollo');
-    await say(['Chapter 2 complete! Keep training your team. The road to Sparta opens in the next update.']);
+      'A Titan storm blocks the road out of Delphi toward Corinth. Walk up to it, and my laurel will clear it.', 'Beyond Corinth lies Sparta. Queen Gorgo will test you there.'], 'Apollo');
+    await say(['Chapter 2 complete! Your next stop: the Titan storm on the west side of Delphi.']);
+  },
+
+  async storm(w) {
+    await say(['Your Sun Laurel blazes like the sun...', 'Golden light pours into the storm clouds!']);
+    w.cameras.main.flash(500, 255, 230, 120); blip('lvl'); await new Promise(r => setTimeout(r, 600));
+    S.flags.storm = true; save(); w.loadMap(w.mapName, S.x, S.y, S.dir);
+    await say(['The Titan storm melted away! The Gulf Road to Corinth is open.', 'Up ahead, wild creatures get tougher. From here on, your Ultimate move can be used. In typing levels it is a whole sentence!']);
+  },
+
+  async gorgoTrial(w) {
+    if (S.laurels.includes('Shield Laurel')) return say(['Come back with your shield, or on it. That is what Spartan mothers told their sons. You came back with a laurel!'], 'Gorgo');
+    if (!S.defeated.thera || !S.defeated.leon) return say(['A Spartan does not skip the line. Beat my two warriors first.'], 'Gorgo');
+    await say(['I am Gorgo, Queen of Sparta.', 'Before the Persians invaded, a blank wax tablet arrived in Sparta. Everyone was puzzled. I said to scrape off the wax, and there was a secret warning written on the wood underneath.',
+      'Small details matter. In my hall, so does every letter.', `My words are all about ${LESSONS[focusFor('dbl')].title.toLowerCase()}. Show me!`], 'Gorgo');
+    const res = await battle({ wild: false, foes: [makeMon('laconhound', 24), makeMon('stymphalian', 25), makeMon('erymanthian', 26)], trainer: { name: 'Gorgo' }, bg: 'temple', region: 5, focus: 'dbl' });
+    if (res !== 'win') { await w.whiteout(); return; }
+    S.laurels.push('Shield Laurel'); S.dr += 500; S.flags.laurel3 = true; save(); blip('lvl');
+    await say(['Well fought. Few words, all of them right. That is the Spartan way.', '(You got the Shield Laurel and 500 drachmas.)', 'The story of Gorgo and the wax tablet was written down by Herodotus, the first great Greek historian.',
+      'With three laurels, the gods are getting their strength back. But the Titans still have most of the Words of Power.'], 'Gorgo');
+    await say(['Chapter 3 complete! Keep training your team, filling your journal and practicing your sentences. More of Greece opens in the next update.']);
   },
 
   async shop(w) { await say([`Welcome to the ${w.map.name}! What can I get you?`], 'Merchant'); await shop(w.map.town, w.map.name); },

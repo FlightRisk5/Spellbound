@@ -92,12 +92,13 @@ export function bagPanel() {
       const id = b.dataset.use, it = ITEMS[id];
       const act = it.act;
       if (act === 'repel') { S.bag[id]--; S.repel += 100; save(); toast(`You used the ${it.name}. Wild creatures will stay away for 100 steps.`); return render(); }
-      if (act === 'healteam') { if (!S.party.some(m => m.hp > 0 && m.hp < maxHp(m))) { toast('Everyone is already healthy.'); return; } S.bag[id]--; S.party.forEach(m => { if (m.hp > 0) m.hp = Math.min(maxHp(m), m.hp + 25); }); save(); toast('Your team shared a honey cake.'); return render(); }
-      const list = S.party.filter(m => act === 'revive' ? m.hp <= 0 : m.hp > 0 && m.hp < maxHp(m));
-      if (!list.length) { toast(act === 'revive' ? 'Nobody needs that right now.' : 'Everyone is already healthy.'); return; }
+      if (act === 'healteam' || act === 'healteamfull') { if (!S.party.some(m => m.hp > 0 && m.hp < maxHp(m))) { toast('Everyone is already healthy.'); return; } S.bag[id]--; S.party.forEach(m => { if (m.hp > 0) m.hp = act === 'healteam' ? Math.min(maxHp(m), m.hp + 25) : maxHp(m); }); save(); toast(`Your team shared the ${it.name}.`); return render(); }
+      const rev = /^revive/.test(act);
+      const list = S.party.filter(m => rev ? m.hp <= 0 : m.hp > 0 && m.hp < maxHp(m));
+      if (!list.length) { toast(rev ? 'Nobody needs that right now.' : 'Everyone is already healthy.'); return; }
       const i = await choose(`Use ${it.name} on which creature?`, list.map(m => `${monName(m)} (${m.hp}/${maxHp(m)})`)); if (i < 0) return;
       const m = list[i];
-      if (act === 'heal30') m.hp = Math.min(maxHp(m), m.hp + 30); else if (act === 'healfull') m.hp = maxHp(m); else if (act === 'revive') m.hp = Math.ceil(maxHp(m) / 2);
+      if (act === 'heal30') m.hp = Math.min(maxHp(m), m.hp + 30); else if (act === 'healfull') m.hp = maxHp(m); else if (act === 'revive') m.hp = Math.ceil(maxHp(m) / 2); else if (act === 'revivefull') m.hp = maxHp(m);
       S.bag[id]--; blip('lvl'); save(); render();
     }),
   });
@@ -185,6 +186,10 @@ export function shop(town, title) {
 
 // ---- spelling pattern lessons shown before trials
 export const LESSONS = {
+  dbl: { title: 'Double letters', lines: ['Some words have two of the same letter in a row. Every letter counts!', 'Say the word slowly and clap the parts: nec-es-sar-y has one C and two S letters.', 'Common doubles: tomorrow (rr), address (dd, ss), committee (mm, tt, ee), occasion (cc).', 'Tricky ones to remember: embarrass has double R and double S. Necessary has one collar (C) and two sleeves (S).'] },
+  sfx: { title: 'Adding -ed and -ing', lines: ['Short word, short vowel, one last consonant? Double it before -ed or -ing: stop, stopped. swim, swimming.', 'Word ends in silent e? Drop the e: hope, hoping. make, making.', 'Otherwise, just add the ending: jump, jumped. rain, raining.', 'Tip: hopping (jumping) has two Ps. hoping (wishing) has one.'] },
+  dig: { title: 'sh, ch, th and friends', lines: ['Some letter pairs make one new sound together.', 'sh as in ship and fish. ch as in chin and lunch.', 'th as in this and bath. wh as in when and whale.', 'ck comes right after a short vowel at the end: duck, back, sock.'] },
+  blend: { title: 'Blends', lines: ['In a blend, you can hear both letters: st, fr, gr, bl, sn.', 'Listen: s-t-op, f-r-og, g-r-een.', 'Say the word slowly and write a letter for every sound you hear.'] },
   long: { title: 'Long vowels', lines: ['A long vowel says its own name: A, E, I, O, U.', 'Two vowels together can make a long sound: rain, tree, boat, moon.', 'Listen: tree has a long E. Boat has a long O.', 'Tip: say the word slowly and listen for the vowel saying its name.'] },
   vteam: { title: 'Vowel teams', lines: ['A vowel team is two letters that work together to make one sound.', 'ai and ay say "ay": rain, train, play, pay. Use ay at the end of a word.', 'ee and ea say "ee": tree, seed, beach, dream.', 'oa and ow can say "oh": boat, road, snow.', 'oo says "oo": moon. Sometimes it sounds short, like in book.', 'Tip: say the word slowly and listen for the long vowel sound.'] },
   homo: { title: 'Sound-alike words', lines: ['Sound-alikes (homophones) sound the same but are spelled differently and mean different things.', 'Listen to the clue sentence. It tells you which one you need.', 'their = belongs to them · there = a place · they\'re = they are', 'its = belongs to it · it\'s = it is', 'your = belongs to you · you\'re = you are', 'whose = belongs to who · who\'s = who is', 'Trick: if you can say "it is" or "they are" in its place, use the word with the apostrophe.'] },

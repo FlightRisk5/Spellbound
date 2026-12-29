@@ -20,6 +20,8 @@ Princess players now get a full adventure on the same engine: Rosewood Castle, B
 
 **Shops and progress report (new):** every town's market sells more (Nectar, Owl's Eye hints, Phoenix Feathers, Runner's Sandals, Pan's Pipes, Golden Scrolls, Muse's Quill, Honey Cakes) plus collectible souvenirs with history facts. Drachmas come from spelling correctly, with a bonus for perfect battles. `report.html` is a printable progress report for parents: accuracy and typing speed by day, week-over-week changes, weakest spelling patterns, trouble words and mastered words.
 
+**Chapter 3:** the Sun Laurel clears the Titan storm west of Delphi. The Gulf Road leads to Corinth, then the Arcadian Pass climbs to Sparta, where Queen Gorgo's trial focuses on double letters (or the matching pattern for younger grades). Six new creature lines, five trainers, a third rival battle, Corinth and Sparta markets and shrines, two new items and five souvenirs. From here on, the Ultimate move is a whole dictated sentence for typing grades, graded word by word, and a correct answer typed far slower than the player's own average hits a little softer.
+
 **Chapter 2:** the Owl Laurel breaks the Titans' boulder on Marathon Road, opening the village of Marathon, the Parnassus Trail and Delphi. Apollo's trial at the Temple of Apollo focuses on sound-alike words (their/there/they're, its/it's and more). Six new creatures, three trainers, a second rival battle, and shrines and markets in each town.
 
 **Chapter 1:**
